@@ -329,6 +329,14 @@ describe('finding a person', () => {
       );
     });
   });
+
+  it('asks the free indexes whatever is ticked, and reports only the ticked ones’ refusals', async () => {
+    handlers['api.openalex.org'] = () => json({ results: [openAlexAuthor()] });
+    // Semantic Scholar has no stub and so refuses; Scholar is ticked but there is no proxy here.
+    const outcome = await searchAuthors('Banach', ['scholar']);
+    assert.deepEqual(outcome.authors.map((author) => author.name), ['Stefan Banach']);
+    assert.deepEqual(outcome.errors.map((error) => error.source), ['scholar']);
+  });
 });
 
 const paper = (overrides = {}) => ({

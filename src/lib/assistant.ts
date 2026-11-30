@@ -44,6 +44,7 @@ import { DeepSeekStream, proxyReason } from './deepseek';
 import { GeminiStream } from './gemini';
 import { reportAiUsage } from './aiUsage';
 import { jobFetch, type JobProvider } from './agentJobs';
+import { withLanguage } from './language';
 import { api as proxyUrl, apiHeaders, hasProxy, hasProxyToken, onProxyChange, proxyHealth } from './api';
 import type { DeepSeekError } from './deepseek';
 import type { GeminiError } from './gemini';
@@ -1261,6 +1262,8 @@ export async function streamModel(params: {
   background?: { id: string; onLink?: (online: boolean) => void };
 }): Promise<ModelStream> {
   const spec = modelSpec(params.model);
+  // The language the site answers in (Settings → Appearance), told to every model the same way.
+  const system = withLanguage(params.system);
   const viaJob = (provider: JobProvider) => (params.background ? jobFetch({ id: params.background.id, provider, ownKey: keyFor(provider) || undefined, onLink: params.background.onLink }) : undefined);
   const web = Boolean(params.web) && webUsable(spec.id);
   const maxTokens = spec.maxOutput ? Math.min(params.maxTokens, spec.maxOutput) : params.maxTokens;
@@ -1275,7 +1278,7 @@ export async function streamModel(params: {
       model: spec.apiModel ?? spec.id,
       maxTokens,
       thinking: !spec.thinks ? 'off' : params.effort === 'low' ? 'low' : 'high',
-      system: params.system.map((block) => block.text).join('\n\n'),
+      system: system.map((block) => block.text).join('\n\n'),
       messages: params.messages as ConstructorParameters<typeof DeepSeekStream>[0]['messages'],
       ...(web ? { tools: WEB_TOOLS, runTool: runWebTool, maxToolCalls: MAX_TOOL_CALLS } : {}),
       onUsage: (usage) => {
@@ -1299,7 +1302,7 @@ export async function streamModel(params: {
       model: spec.apiModel ?? spec.id,
       maxTokens,
       thinking: 'off',
-      system: params.system.map((block) => block.text).join('\n\n'),
+      system: system.map((block) => block.text).join('\n\n'),
       messages: params.messages as ConstructorParameters<typeof DeepSeekStream>[0]['messages'],
       // The proxy counts the tokens itself, as they pass through it.
     });
@@ -1318,7 +1321,7 @@ export async function streamModel(params: {
       model: spec.apiModel ?? spec.id,
       maxTokens,
       thinking: params.effort === 'low' ? 'low' : params.effort === 'medium' && level === 'high' ? 'medium' : level,
-      system: params.system.map((block) => block.text).join('\n\n'),
+      system: system.map((block) => block.text).join('\n\n'),
       messages: params.messages as ConstructorParameters<typeof GeminiStream>[0]['messages'],
       // The proxy counts Gemini's tokens itself, as they pass through it.
     }, vertexGemini ? undefined : viaJob('gemini'));
@@ -1336,7 +1339,7 @@ export async function streamModel(params: {
   const sdkStream = api.messages.stream({
     model: spec.apiModel ?? spec.id,
     max_tokens: maxTokens,
-    system: params.system,
+    system,
     messages: params.messages as Parameters<AnthropicClient['messages']['stream']>[0]['messages'],
     ...(spec.adaptive
       ? { thinking: { type: 'adaptive' as const, display: 'summarized' as const }, output_config: { effort: params.effort ?? ('medium' as const) } }

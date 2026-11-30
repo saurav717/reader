@@ -618,6 +618,15 @@ export function nameMatches(name: string, query: string): boolean {
  * not fit the query at all is left out: the name search runs on any query
  * that could be a name, and an index's loose match on a topic is not a person.
  */
+/**
+ * The indexes that answer "who is this person" for nothing, straight from the
+ * browser. They are asked on every name, whatever sources are ticked, so a
+ * name finds someone even while Google Scholar — the one source a fresh
+ * search asks, through paid services that run out of credit — has nobody to
+ * offer. Their refusals are reported only when they were ticked.
+ */
+const FREE_PEOPLE_SOURCES: SourceId[] = ['openalex', 'semanticscholar'];
+
 export async function searchAuthors(
   name: string,
   sources: SourceId[],
@@ -632,7 +641,9 @@ export async function searchAuthors(
     semanticscholar: semanticScholarAuthors,
     scholar: (name, _limit, signal) => scholarAuthors(name, signal),
   };
-  const usable = sources.filter((source) => runners[source] && authorSources().some((entry) => entry.id === source));
+  const offered = (source: SourceId) => Boolean(runners[source]) && authorSources().some((entry) => entry.id === source);
+  const chosen = sources.filter(offered);
+  const usable = [...chosen, ...FREE_PEOPLE_SOURCES.filter((source) => offered(source) && !chosen.includes(source))];
   if (!usable.length) {
     return { authors: [], errors: [{ source: 'openalex', message: 'No source selected that can search for people.' }] };
   }
@@ -648,7 +659,8 @@ export async function searchAuthors(
   settled.forEach((outcome, position) => {
     const source = usable[position];
     if (outcome.status === 'rejected') {
-      const error = sourceError(source, outcome.reason);
+      // A source asked unbidden fails quietly: nobody ticked it.
+      const error = chosen.includes(source) ? sourceError(source, outcome.reason) : null;
       if (error) errors.push(error);
       return;
     }

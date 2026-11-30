@@ -37,9 +37,9 @@ Koios — 論文を「探す・読む・理解する・再現する」まで、G
   2. **読める形で出させる** — 説明だけでなく、テーマに合わせて色が変わる SVG 図、`In [1]` 形式の短い numpy セルと「期待される出力」を構造化して生成させ、ページがそのまま描画します。
   3. **Gemini の答えを検証する** — 「Run in Colab」でそのセルを利用者自身の Colab ランタイムで実行し、実際の出力と Gemini の予測を並べて判定します。AI の説明を鵜呑みにせず、動かして確かめる設計です。
   4. **「実装」タブ** — 同じ論文を、手元のマシン（または Colab）で再現するための計画に書き換えます。何を作り、何を簡略化し、何を省くか、データセットとライセンス、予算まで。
-  5. **用途ごとにモデルを選ぶ** — 長い説明は Gemini 3.1 Pro、チャットや引用の検索は 3.8 Flash、軽いカードは 3.5 Flash-Lite。キーはサイト側（Cloudflare Worker）だけが持ち、利用者がキーを貼る必要はありません。
+  5. **用途ごとにモデルを選ぶ** — 長い説明は Gemini 3.1 Pro、チャットや引用の検索は 3.8 Flash、軽いカードは 3.5 Flash-Lite。さらに Google Cloud の Vertex AI を通して Gemini 4（Argon・Hydrogen・Neon・Carbon）、DeepSeek、Meta の Muse も同じ画面で選べます。すべて Google のクラウド内で完結し、キーはサイト側（Cloudflare Worker）だけが持つので、利用者がキーを貼る必要はありません。
 - **生まれた変化・広がり:** 一本の論文が「読み終える」対象から「その場で動かして理解する教材」に変わります。研究室全体でプロジェクトを共有でき、学生の輪読、企業の技術調査、独学の社会人まで、同じ仕組みがそのまま使えます。Google サインインひとつで、データは本人の Drive・Colab・Calendar に残り、サービス側には残りません。
-- **使用している Google のサービス:** Gemini API（Google AI Studio）、Google Drive、Google Colab、Google Calendar、Google Scholar、Google サインイン、Cloud Run（LaTeX コンパイル）。
+- **使用している Google のサービス:** Gemini API（Google AI Studio）、Vertex AI（Gemini 4・DeepSeek・Muse）、Google Drive、Google Colab、Google Calendar、Google Scholar、Google サインイン、Cloud Run（LaTeX コンパイル）。
 
 **成果物 URL:** https://koios.dev （Google サインインが必要。審査員が入れない場合に備え、動画で全機能を見せる）／ https://github.com/saurav717/reader
 
