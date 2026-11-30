@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify';
+import { t } from '../lib/language';
 import { cleanFigure } from '../lib/sanitize';
 import { typesetFigureMath } from '../lib/figureMath';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
@@ -168,8 +169,8 @@ const STORES: Record<WrittenPage, PageStore> = {
 };
 /** The two written pages, in the bar's tabs. The notebook is not a tab: Colab, beside Local on the right, opens it over whichever page is on. */
 const PAGES: { id: WrittenPage; label: string; note: string }[] = [
-  { id: 'explain', label: 'Explanation', note: 'What the paper says: the problem, the method, why it works, and what has changed since' },
-  { id: 'implement', label: 'Implementation', note: 'How to build it: what to reproduce, the datasets, the repository, the starter files, and what it costs on your machine' },
+  { id: 'explain', label: t('Explanation'), note: 'What the paper says: the problem, the method, why it works, and what has changed since' },
+  { id: 'implement', label: t('Implementation'), note: 'How to build it: what to reproduce, the datasets, the repository, the starter files, and what it costs on your machine' },
 ];
 const NOTEBOOK_NOTE = 'Your notebook: cells of your own on your Colab runtime, the same kernel the pages’ cells run in, kept here. Its Export menu takes the notebook, the explanation or the plan’s scaffold out — an .ipynb, a zip, or a commit opened in Colab.';
 

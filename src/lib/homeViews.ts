@@ -1,3 +1,5 @@
+import { t } from './language';
+
 // Home's views, and which of them it opens on. Kept in this browser: which
 // view Home starts on is a preference of the desk you read at, like the
 // library's layout.
@@ -7,21 +9,21 @@ export type HomeTab = 'search' | 'continue' | 'today' | 'projects' | 'inbox' | '
 export const HOME_TABS: HomeTab[] = ['search', 'continue', 'today', 'projects', 'inbox', 'board'];
 
 export const TAB_LABEL: Record<HomeTab, string> = {
-  search: 'Find papers',
-  continue: 'Continue reading',
-  today: 'Today',
-  projects: 'Projects',
-  inbox: 'Inbox',
-  board: 'Collections',
+  search: t('Find papers'),
+  continue: t('Continue reading'),
+  today: t('Today'),
+  projects: t('Projects'),
+  inbox: t('Inbox'),
+  board: t('Collections'),
 };
 
 export const TAB_ABOUT: Record<HomeTab, string> = {
-  search: 'Search every source and save to a collection in one step',
-  continue: 'The page you stopped on, and what is in progress',
-  today: 'A short plan from your library for this sitting',
-  projects: 'Each collection, its papers by how far you are',
-  inbox: 'Papers added since your last visit, not started yet',
-  board: 'Each collection as a column you add papers straight into',
+  search: t('Search every source and save to a collection in one step'),
+  continue: t('The page you stopped on, and what is in progress'),
+  today: t('A short plan from your library for this sitting'),
+  projects: t('Each collection, its papers by how far you are'),
+  inbox: t('Papers added since your last visit, not started yet'),
+  board: t('Each collection as a column you add papers straight into'),
 };
 
 export interface HomePrefs {

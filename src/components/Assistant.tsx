@@ -1,4 +1,5 @@
 import { linkCells, showNotebookCell } from '../lib/notebookNav';
+import { t } from '../lib/language';
 import DOMPurify from 'dompurify';
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -1253,7 +1254,7 @@ export default function Assistant({ onClose, screen, reading }: Props) {
           rows={1}
           value={input}
           disabled={!s.hasKey}
-          placeholder={s.hasKey ? (reading ? `Ask ${model.label} about this paper…` : `Ask ${model.label}…`) : provider.viaProxy ? `${provider.name} is not available yet — see above` : `Add a ${provider.company} API key above to start`}
+          placeholder={s.hasKey ? t(reading ? 'Ask {model} about this paper…' : 'Ask {model}…', { model: model.label }) : provider.viaProxy ? `${provider.name} is not available yet — see above` : `Add a ${provider.company} API key above to start`}
           aria-label={ASSISTANT_NAME}
           title="↵ sends · ⇧↵ makes a new line"
           onChange={(event) => {

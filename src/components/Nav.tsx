@@ -9,6 +9,7 @@
 // App builds one `NavModel` and hands it here; nothing in this file holds
 // state of its own beyond whether the sidebar is folded.
 
+import { t } from '../lib/language';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { NavStyle, ProjectNav } from '../types';
 import { initialsOf } from '../lib/projects';
@@ -515,7 +516,7 @@ export function PanelBar({ panels, where }: { panels: NavPanel[]; where: string 
     <div className="nav-panelbar">
       <span className="nav-panelbar-where">{where}</span>
       <span style={{ flex: 1 }} />
-      <span className="nav-panelbar-cap">Beside the page</span>
+      <span className="nav-panelbar-cap">{t('Beside the page')}</span>
       <div className="nav-panelbar-group" role="group" aria-label="Panels beside the page">
         {panels.map((panel) => (
           <button key={panel.key} type="button" aria-pressed={panel.on} title={panel.title} onClick={panel.onClick}>
