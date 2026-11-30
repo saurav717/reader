@@ -5743,3 +5743,9 @@ tests start failing.
 - A comment made from the lookup box anchors like any other highlight, so in PDF
   mode — where there is no text layer of ours to anchor to — there is no right-click
   box either.
+
+## Copyright
+
+Copyright © 2025–2026 Saurav Vara Prasad Chennuri. All rights reserved. The source is
+published to be read, audited and run by the people who use the site; see
+[LICENSE](LICENSE) for what that does and does not allow.

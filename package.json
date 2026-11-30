@@ -1,6 +1,7 @@
 {
   "name": "reader",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "version": "0.1.0",
   "type": "module",
   "description": "A reader for research papers: search arXiv, OpenAlex, Semantic Scholar and Crossref, collect, highlight, and mirror your collections to Google Drive and a Git repository.",

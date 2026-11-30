@@ -1,0 +1,11 @@
+Copyright (c) 2025–2026 Saurav Vara Prasad Chennuri. All rights reserved.
+
+Koios (https://koios.dev), this repository, its source code, its design, its
+documentation and the Koios name and mark are the property of the copyright
+holder. The source is published so that it can be read, audited and run by
+the people who use the site; no licence to copy, modify, redistribute or
+sell it, or to use the Koios name, is granted by its publication. Ask the
+copyright holder for any other use.
+
+Third-party packages under node_modules and in the lock file keep their own
+licences.
