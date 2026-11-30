@@ -52,7 +52,8 @@ import { checkWeb, MAX_TOOL_CALLS, runWebTool, WEB_TOOLS, type WebReadiness, typ
 /** What the chat window is called — the models behind it are not all Claude. */
 export const ASSISTANT_NAME = 'Ask AI';
 
-export type Provider = 'anthropic' | 'deepseek' | 'gemini';
+/** Who answers: Google's Gemini and Google Cloud's Vertex AI (both on the site's keys, through the proxy), Anthropic and DeepSeek (on a key of the browser's own). */
+export type Provider = 'gemini' | 'vertex' | 'anthropic' | 'deepseek';
 
 export interface ProviderInfo {
   id: Provider;
@@ -83,6 +84,18 @@ export const PROVIDERS: Record<Provider, ProviderInfo> = {
     keyPrefix: 'AIza',
     placeholder: '',
     consoleUrl: 'https://aistudio.google.com/apikey',
+    host: 'your paper proxy',
+    viaProxy: true,
+  },
+  vertex: {
+    id: 'vertex',
+    name: 'Google Cloud',
+    company: 'Google Cloud',
+    // Never used: the proxy asks Vertex AI as the owner's service account. Which models it offers, /health says (checkSite).
+    keyStore: 'reader.vertex-key',
+    keyPrefix: '',
+    placeholder: '',
+    consoleUrl: 'https://console.cloud.google.com/vertex-ai/model-garden',
     host: 'your paper proxy',
     viaProxy: true,
   },
@@ -139,6 +152,8 @@ export interface ModelSpec {
   thinks?: boolean;
   /** Gemini: how hard to think, at most — a low effort asks for less. */
   thinking?: 'low' | 'medium' | 'high';
+  /** Vertex AI: which API the model speaks there — Anthropic's Messages API, or the OpenAI-compatible one the open models take. */
+  family?: 'anthropic' | 'openai';
 }
 
 /** Models offered in the pickers, grouped by provider in this order. */
@@ -160,12 +175,34 @@ export const MODELS: readonly ModelSpec[] = [
 /** Gemini, on the site's key: what every picker starts on, and what a browser falls back to when its model needs a key it has not got. */
 const DEFAULT_MODEL = 'gemini-3.1-pro-preview';
 
+/**
+ * The models the proxy offers from Google Cloud's Vertex AI Model Garden — Claude, and the open models Google hosts —
+ * as its /health listed them (checkSite). Each is `vertex/<publisher>/<model>` here, and asked by its Vertex id.
+ */
+let vertexModels: ModelSpec[] = [];
+const VERTEX_PREFIX = 'vertex/';
+/** Every model a picker may show: the built-in list, then whatever the proxy offers from Vertex AI. */
+export const allModels = (): readonly ModelSpec[] => (vertexModels.length ? [...MODELS, ...vertexModels] : MODELS);
+export const setVertexModels = (offered: { id: string; label: string; family: 'anthropic' | 'openai' }[]) => {
+  vertexModels = offered.map(({ id, label, family }) => ({
+    id: VERTEX_PREFIX + id,
+    apiModel: id,
+    provider: 'vertex' as const,
+    label,
+    note: `${family === 'anthropic' ? 'Anthropic' : id.split('/')[0]} · on Google Cloud`,
+    // Claude on Vertex thinks adaptively as it does anywhere; an open model answers as its API has it.
+    adaptive: family === 'anthropic',
+    vision: true,
+    family,
+  }));
+};
+
 /** Ids DeepSeek has retired, as they may still be in a browser's preferences or on a page written with them. */
 const RETIRED: Record<string, string> = { 'deepseek-reasoner': 'deepseek-flash', 'deepseek-chat': 'deepseek-flash-fast' };
 
 /** The model with this id, or the default one. */
 export const modelSpec = (id: string | undefined): ModelSpec =>
-  MODELS.find((m) => m.id === (id && RETIRED[id] ? RETIRED[id] : id)) ?? MODELS[0];
+  allModels().find((m) => m.id === (id && RETIRED[id] ? RETIRED[id] : id)) ?? MODELS[0];
 /** The provider behind a model. */
 export const providerOf = (model: string | undefined): ProviderInfo => PROVIDERS[modelSpec(model).provider];
 
@@ -593,7 +630,7 @@ function loadPrefs(): Prefs {
   };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_STORE) || '{}') as Partial<Prefs>;
-    const known = (id: string | undefined) => (id && (MODELS.some((m) => m.id === id) || RETIRED[id]) ? modelSpec(id).id : undefined);
+    const known = (id: string | undefined) => (id && (allModels().some((m) => m.id === id) || RETIRED[id] || id.startsWith(VERTEX_PREFIX)) ? (id.startsWith(VERTEX_PREFIX) ? id : modelSpec(id).id) : undefined);
     const model = known(saved.model) ?? base.model;
     const explainModel = known(saved.explainModel);
     const askModel = known(saved.askModel);
@@ -611,7 +648,7 @@ function savePrefs() {
   }
 }
 
-const memKeys: Record<Provider, string> = { anthropic: '', deepseek: '', gemini: '' }; // when localStorage is unavailable
+const memKeys: Record<Provider, string> = { gemini: '', vertex: '', anthropic: '', deepseek: '' }; // when localStorage is unavailable
 const storedKey = (provider: Provider) => {
   try {
     return localStorage.getItem(PROVIDERS[provider].keyStore) || '';
@@ -672,6 +709,7 @@ export async function checkSite() {
   if (!hasProxy()) return all('no-proxy');
   const health = await proxyHealth();
   if (!health) return all('no-proxy');
+  setVertexModels(health.vertex?.models ?? []);
   setSite(
     Object.fromEntries(
       PROVIDER_IDS.map((provider) => [
@@ -682,7 +720,7 @@ export async function checkSite() {
             // then a key of this browser's own counts for nothing either, and the pickers leave its models out.
             provider === 'deepseek' && !health.deepseek
             ? 'off'
-            : !health.ai[provider]
+            : !(provider === 'vertex' ? health.vertex?.ready : health.ai[provider])
               ? 'no-key'
               : health.auth && !hasProxyToken()
                 ? 'sign-in'
@@ -696,7 +734,7 @@ export async function checkSite() {
 export const providerOff = (provider: Provider) => offFor(provider, state.site[provider]);
 
 /** The models a picker offers: every one, less those of a provider the site has turned off. */
-export const offeredModels = (): readonly ModelSpec[] => MODELS.filter((m) => !providerOff(m.provider));
+export const offeredModels = (): readonly ModelSpec[] => allModels().filter((m) => !providerOff(m.provider));
 
 /** Where the site's key for a provider stands, in a few words for a picker and in a sentence for a card. */
 export function siteNote(provider: Provider, readiness: SiteReadiness): { short: string; long: string } {
@@ -735,7 +773,7 @@ export function siteNote(provider: Provider, readiness: SiteReadiness): { short:
 export const geminiNote = (readiness: SiteReadiness) => siteNote('gemini', readiness);
 
 /** What each provider's key is set as on the proxy. */
-const SITE_KEY_NAMES: Record<Provider, string> = { anthropic: 'ANTHROPIC_KEY', deepseek: 'DEEPSEEK_KEY', gemini: 'GEMINI_KEY' };
+const SITE_KEY_NAMES: Record<Provider, string> = { gemini: 'GEMINI_KEY', vertex: 'GCP_SERVICE_ACCOUNT_KEY', anthropic: 'ANTHROPIC_KEY', deepseek: 'DEEPSEEK_KEY' };
 
 function setSite(site: Record<Provider, SiteReadiness>) {
   if (PROVIDER_IDS.every((provider) => site[provider] === state.site[provider])) return;
@@ -823,9 +861,9 @@ let state: AssistantState = {
   history: [],
   live: false,
   prefs: { model: DEFAULT_MODEL, context: { paper: true, fullText: true, visible: true, selection: true, highlights: true, library: true, explanation: true, notebook: true, page: true, project: true } },
-  keys: { anthropic: false, deepseek: false, gemini: false },
-  own: { anthropic: false, deepseek: false, gemini: false },
-  site: { anthropic: 'checking', deepseek: 'checking', gemini: 'checking' },
+  keys: { gemini: false, vertex: false, anthropic: false, deepseek: false },
+  own: { gemini: false, vertex: false, anthropic: false, deepseek: false },
+  site: { gemini: 'checking', vertex: 'checking', anthropic: 'checking', deepseek: 'checking' },
   hasKey: false,
   gemini: 'checking',
   web: 'checking',
@@ -898,21 +936,21 @@ function schedulePaint() {
 }
 
 export function setModel(model: string) {
-  if (!MODELS.some((m) => m.id === model)) return;
+  if (!allModels().some((m) => m.id === model)) return;
   set({ prefs: { ...state.prefs, model }, hasKey: state.keys[modelSpec(model).provider] });
   savePrefs();
 }
 
 /** The model Explain and Implementation start with. */
 export function setExplainModel(model: string) {
-  if (!MODELS.some((m) => m.id === model)) return;
+  if (!allModels().some((m) => m.id === model)) return;
   set({ prefs: { ...state.prefs, explainModel: model } });
   savePrefs();
 }
 
 /** The model that answers the ask bars, whoever wrote the page; '' goes back to the page's writer. */
 export function setAskModel(model: string) {
-  if (model && !MODELS.some((m) => m.id === model)) return;
+  if (model && !allModels().some((m) => m.id === model)) return;
   const { askModel: _was, ...rest } = state.prefs;
   set({ prefs: model ? { ...rest, askModel: model } : rest });
   savePrefs();
@@ -1118,7 +1156,7 @@ export function clearHistory() {
 export type SDK = typeof AnthropicClient;
 let sdkModule: SDK | null = null;
 /** One client on this browser's own key, one on the site's through the proxy. */
-const clients: { own: AnthropicClient | null; site: AnthropicClient | null } = { own: null, site: null };
+const clients: { own: AnthropicClient | null; site: AnthropicClient | null; vertex: AnthropicClient | null } = { own: null, site: null, vertex: null };
 let stream: ModelStream | null = null;
 
 export async function sdk(): Promise<SDK> {
@@ -1143,9 +1181,21 @@ export async function anthropic(): Promise<AnthropicClient> {
     // The key is the proxy's; this one is never sent anywhere.
     apiKey: 'site-key',
     maxRetries: 1,
-    fetch: siteFetch,
+    fetch: (input, init) => siteFetch('/ai/anthropic', 'anthropic', input, init),
   });
   return clients.site;
+}
+
+/** Anthropic's SDK pointed at the proxy's Vertex AI route: Claude as Google Cloud serves it, on the owner's project. */
+async function vertexAnthropic(): Promise<AnthropicClient> {
+  const SDK = await sdk();
+  clients.vertex ??= new SDK({
+    dangerouslyAllowBrowser: true,
+    apiKey: 'site-key',
+    maxRetries: 1,
+    fetch: (input, init) => siteFetch('/ai/vertex/anthropic', 'vertex', input, init),
+  });
+  return clients.vertex;
 }
 
 /**
@@ -1154,8 +1204,8 @@ export async function anthropic(): Promise<AnthropicClient> {
  * SDK's (the key placeholder among them), and the answer comes back as
  * Anthropic sent it. A refusal of the proxy's own is not one to retry.
  */
-async function siteFetch(_input: string | URL | Request, init: RequestInit = {}): Promise<Response> {
-  const response = await fetch(proxyUrl('/ai/anthropic'), {
+async function siteFetch(path: string, provider: Provider, _input: string | URL | Request, init: RequestInit = {}): Promise<Response> {
+  const response = await fetch(proxyUrl(path), {
     method: 'POST',
     body: init.body,
     signal: init.signal,
@@ -1170,7 +1220,7 @@ async function siteFetch(_input: string | URL | Request, init: RequestInit = {})
     // not JSON: passed on as it came
   }
   const ours = typeof body?.error === 'string';
-  if (ours) siteRefused('anthropic', proxyReason(body as Parameters<typeof proxyReason>[0]));
+  if (ours) siteRefused(provider, proxyReason(body as Parameters<typeof proxyReason>[0]));
   return new Response(text, {
     status: response.status,
     headers: { 'Content-Type': 'application/json', ...(ours ? { 'x-should-retry': 'false' } : {}) },
@@ -1240,6 +1290,23 @@ export async function streamModel(params: {
     });
     return answer;
   }
+  if (spec.provider === 'vertex' && spec.family === 'openai') {
+    // An open model Google hosts, through the proxy's OpenAI-compatible Vertex route: read as DeepSeek's stream is.
+    const answer = new DeepSeekStream({
+      url: proxyUrl('/ai/vertex/openai'),
+      headers: apiHeaders(),
+      model: spec.apiModel ?? spec.id,
+      maxTokens,
+      thinking: 'off',
+      system: params.system.map((block) => block.text).join('\n\n'),
+      messages: params.messages as ConstructorParameters<typeof DeepSeekStream>[0]['messages'],
+      // The proxy counts the tokens itself, as they pass through it.
+    });
+    answer.finalMessage().catch((error: DeepSeekError) => {
+      if (error?.fromProxy) siteRefused('vertex', error.reason);
+    });
+    return answer;
+  }
   if (spec.provider === 'gemini') {
     const level = spec.thinking ?? 'high';
     const answer = new GeminiStream({
@@ -1257,10 +1324,12 @@ export async function streamModel(params: {
     });
     return answer;
   }
-  const site = onSiteKey('anthropic');
-  const job = viaJob('anthropic');
+  // Claude: on Vertex AI through the proxy, or on a key of this browser's own, straight to Anthropic.
+  const vertex = spec.provider === 'vertex';
+  const site = vertex || onSiteKey('anthropic');
+  const job = vertex ? undefined : viaJob('anthropic');
   // Through a job: a client of its own for this one answer, whose fetch is the job's; it waits out lost connections itself.
-  const api = job ? new (await sdk())({ dangerouslyAllowBrowser: true, apiKey: keyFor('anthropic') || 'site-key', maxRetries: 0, timeout: 3_600_000, fetch: job }) : await anthropic();
+  const api = job ? new (await sdk())({ dangerouslyAllowBrowser: true, apiKey: keyFor('anthropic') || 'site-key', maxRetries: 0, timeout: 3_600_000, fetch: job }) : vertex ? await vertexAnthropic() : await anthropic();
   const sdkStream = api.messages.stream({
     model: spec.apiModel ?? spec.id,
     max_tokens: maxTokens,

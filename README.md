@@ -2823,6 +2823,29 @@ models as served by Google on Vertex AI, under Google Cloud's terms, which rule
 out training. That relay is the planned way to bring DeepSeek back; until it
 exists, DeepSeek is simply off. Claude and Gemini are not affected.
 
+**Google Cloud's other models, through Vertex AI.** Beside Gemini, Google
+Cloud's Model Garden serves Anthropic's Claude and open models as a service —
+DeepSeek, Llama, Qwen and others — and the proxy can offer them on the site's
+account too, asked as the owner's service account in the owner's project
+(`server/vertexRelay.js`). Nothing of the reader's leaves Google's cloud, which
+is also what lets DeepSeek be offered here under Google Cloud's terms, which
+rule out training, where DeepSeek's own API is kept off. It takes the
+`GCP_SERVICE_ACCOUNT_KEY` the Usage page's Google Cloud tab already uses
+(with `roles/aiplatform.user` and the Vertex AI API on) and a list of models
+as the Model Garden names them:
+
+```bash
+npx --yes wrangler@4 secret put GCP_SERVICE_ACCOUNT_KEY   # the service account's JSON key
+# wrangler.toml [vars] — publisher/model[=Label], comma-separated; unset, the current Claude Opus and Sonnet
+VERTEX_MODELS = "anthropic/claude-opus-5-5=Claude Opus 5.5, deepseek-ai/deepseek-v4.1-flash-maas=DeepSeek V4.1 Flash"
+VERTEX_LOCATION = "us-central1"   # or "global" for Anthropic's global endpoint
+```
+
+`/health` lists them under `vertex`, the pickers show them as **Google Cloud**
+with the maker beside each, and the app asks `/ai/vertex/anthropic` for a
+Claude (Anthropic's Messages API, read by its SDK) and `/ai/vertex/openai` for
+the rest (the OpenAI-compatible endpoint, read as DeepSeek's stream is).
+
 **Gemini on the site's key; Claude on yours.** Gemini runs on the paper
 proxy's own key, `GEMINI_KEY`, which never reaches the site. Claude is never
 asked on the site's key from the page: its models sit in the pickers marked

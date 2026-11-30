@@ -1276,7 +1276,7 @@ export default function Settings({ onClose, at }: { onClose: () => void; at?: Se
 
       <Card
         title="Keys"
-        note={`The site runs on Gemini, Google’s models, on its own key — held by your paper proxy (GEMINI_KEY), which never reaches this page — so there is nothing to paste for Gemini. Claude${providerOff('deepseek') ? '' : ' and DeepSeek'} ${providerOff('deepseek') ? 'is' : 'are'} yours to add: press “Use my own key”, and the key is kept in this browser only and sent straight to ${providerOff('deepseek') ? 'api.anthropic.com' : 'api.anthropic.com or api.deepseek.com'}, never to the site. Forget it and the pickers go back to Gemini.`}
+        note={`The site runs on Google’s models: Gemini on its own key (GEMINI_KEY), and — where the proxy’s owner has a Google Cloud project — Claude and the open models Google hosts on Vertex AI, asked as the owner’s service account. Both live on your paper proxy and never reach this page, so there is nothing to paste for them. Claude${providerOff('deepseek') ? '' : ' and DeepSeek'} ${providerOff('deepseek') ? 'is' : 'are'} yours to add: press “Use my own key”, and the key is kept in this browser only and sent straight to ${providerOff('deepseek') ? 'api.anthropic.com' : 'api.anthropic.com or api.deepseek.com'}, never to the site. Forget it and the pickers go back to Gemini.`}
       >
         {PROVIDER_IDS.filter((provider) => !providerOff(provider)).map((provider) => (
           <KeyRow key={provider} provider={provider} />
