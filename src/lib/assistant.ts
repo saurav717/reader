@@ -68,29 +68,12 @@ export interface ProviderInfo {
   host: string;
   /** Asked through the proxy, on the proxy's key: nothing to paste here. */
   viaProxy?: boolean;
+  /** Never on the site's key from this page: only on a key of the browser's own, sent straight to the provider. */
+  ownKeyOnly?: boolean;
 }
 
+/** The providers, in the order the pickers list them: Google's Gemini is the site's model; the others are a person's own. */
 export const PROVIDERS: Record<Provider, ProviderInfo> = {
-  anthropic: {
-    id: 'anthropic',
-    name: 'Claude',
-    company: 'Anthropic',
-    keyStore: 'reader.anthropic-key',
-    keyPrefix: 'sk-ant-',
-    placeholder: 'sk-ant-…',
-    consoleUrl: 'https://console.anthropic.com/settings/keys',
-    host: 'api.anthropic.com',
-  },
-  deepseek: {
-    id: 'deepseek',
-    name: 'DeepSeek',
-    company: 'DeepSeek',
-    keyStore: 'reader.deepseek-key',
-    keyPrefix: 'sk-',
-    placeholder: 'sk-…',
-    consoleUrl: 'https://platform.deepseek.com/api_keys',
-    host: 'api.deepseek.com',
-  },
   gemini: {
     id: 'gemini',
     name: 'Gemini',
@@ -102,6 +85,27 @@ export const PROVIDERS: Record<Provider, ProviderInfo> = {
     consoleUrl: 'https://aistudio.google.com/apikey',
     host: 'your paper proxy',
     viaProxy: true,
+  },
+  anthropic: {
+    id: 'anthropic',
+    name: 'Claude',
+    company: 'Anthropic',
+    keyStore: 'reader.anthropic-key',
+    keyPrefix: 'sk-ant-',
+    placeholder: 'sk-ant-…',
+    consoleUrl: 'https://console.anthropic.com/settings/keys',
+    host: 'api.anthropic.com',
+    ownKeyOnly: true,
+  },
+  deepseek: {
+    id: 'deepseek',
+    name: 'DeepSeek',
+    company: 'DeepSeek',
+    keyStore: 'reader.deepseek-key',
+    keyPrefix: 'sk-',
+    placeholder: 'sk-…',
+    consoleUrl: 'https://platform.deepseek.com/api_keys',
+    host: 'api.deepseek.com',
   },
 };
 
@@ -139,20 +143,22 @@ export interface ModelSpec {
 
 /** Models offered in the pickers, grouped by provider in this order. */
 export const MODELS: readonly ModelSpec[] = [
-  { id: 'claude-opus-5', provider: 'anthropic', label: 'Claude Opus 5', note: 'most capable', adaptive: true, vision: true },
-  { id: 'claude-sonnet-5', provider: 'anthropic', label: 'Claude Sonnet 5', note: 'faster and cheaper', adaptive: true, vision: true },
-  { id: 'claude-haiku-4-5', provider: 'anthropic', label: 'Claude Haiku 4.5', note: 'fastest and cheapest', adaptive: false, vision: true },
+  // Google's current three, the site's own models: its Pro (still filed as a preview), its newest Flash, and Flash-Lite.
+  { id: 'gemini-3.1-pro-preview', provider: 'gemini', label: 'Gemini 3.1 Pro', note: 'most capable', adaptive: false, vision: true, thinking: 'high', maxOutput: 64000 },
+  { id: 'gemini-3.8-flash', provider: 'gemini', label: 'Gemini 3.8 Flash', note: 'fast and capable', adaptive: false, vision: true, thinking: 'high', maxOutput: 64000 },
+  { id: 'gemini-3.5-flash-lite', provider: 'gemini', label: 'Gemini 3.5 Flash-Lite', note: 'fastest · cheapest', adaptive: false, vision: true, thinking: 'low', maxOutput: 64000 },
+  // Anthropic's, on a key of the reader's own only (PROVIDERS.anthropic.ownKeyOnly).
+  { id: 'claude-opus-5', provider: 'anthropic', label: 'Claude Opus 5', note: 'Anthropic’s most capable · your key', adaptive: true, vision: true },
+  { id: 'claude-sonnet-5', provider: 'anthropic', label: 'Claude Sonnet 5', note: 'faster and cheaper · your key', adaptive: true, vision: true },
+  { id: 'claude-haiku-4-5', provider: 'anthropic', label: 'Claude Haiku 4.5', note: 'fastest and cheapest · your key', adaptive: false, vision: true },
   // DeepSeek serves two (deepseek-chat and deepseek-reasoner were retired in July 2026): V4.1 Flash, which reads
   // pictures, twice — thinking first, and answering straight away — and V4 Pro, its larger model, which reads text only.
   { id: 'deepseek-flash', provider: 'deepseek', label: 'DeepSeek V4.1 Flash', note: 'thinks first · very cheap', adaptive: false, vision: true, thinks: true },
   { id: 'deepseek-flash-fast', apiModel: 'deepseek-flash', provider: 'deepseek', label: 'DeepSeek V4.1 Flash, no thinking', note: 'answers at once · cheapest', adaptive: false, vision: true, thinks: false },
   { id: 'deepseek-v4-pro', provider: 'deepseek', label: 'DeepSeek V4 Pro', note: 'DeepSeek’s most capable · text only', adaptive: false, vision: false, thinks: true },
-  // Google's current three: its Pro (still filed as a preview), its newest Flash, and Flash-Lite.
-  { id: 'gemini-3.1-pro-preview', provider: 'gemini', label: 'Gemini 3.1 Pro', note: 'Google’s most capable', adaptive: false, vision: true, thinking: 'high', maxOutput: 64000 },
-  { id: 'gemini-3.8-flash', provider: 'gemini', label: 'Gemini 3.8 Flash', note: 'fast and capable', adaptive: false, vision: true, thinking: 'high', maxOutput: 64000 },
-  { id: 'gemini-3.5-flash-lite', provider: 'gemini', label: 'Gemini 3.5 Flash-Lite', note: 'fastest · cheapest', adaptive: false, vision: true, thinking: 'low', maxOutput: 64000 },
 ];
-const DEFAULT_MODEL = 'claude-opus-5';
+/** Gemini, on the site's key: what every picker starts on, and what a browser falls back to when its model needs a key it has not got. */
+const DEFAULT_MODEL = 'gemini-3.1-pro-preview';
 
 /** Ids DeepSeek has retired, as they may still be in a browser's preferences or on a page written with them. */
 const RETIRED: Record<string, string> = { 'deepseek-reasoner': 'deepseek-flash', 'deepseek-chat': 'deepseek-flash-fast' };
@@ -646,7 +652,7 @@ export const onSiteKey = (provider: Provider) => !keyFor(provider);
  * at all; a proxy with no key for it; one that wants its token or a sign-in
  * first; one that keeps it for its owner; or not yet known.
  */
-export type SiteReadiness = 'ready' | 'no-proxy' | 'no-key' | 'sign-in' | 'owners' | 'off' | 'checking';
+export type SiteReadiness = 'ready' | 'no-proxy' | 'no-key' | 'sign-in' | 'owners' | 'off' | 'own-key' | 'checking';
 /** The name this had when Gemini was the only provider on the proxy's key. */
 export type GeminiReadiness = SiteReadiness;
 
@@ -660,7 +666,9 @@ function checkProxy() {
 
 /** Ask the proxy's /health which keys it holds, and whether this browser may use them. */
 export async function checkSite() {
-  const all = (readiness: SiteReadiness) => setSite(Object.fromEntries(PROVIDER_IDS.map((provider) => [provider, readiness])) as Record<Provider, SiteReadiness>);
+  // A provider that is only ever on a key of this browser's own (Claude) stands the same whatever the proxy holds.
+  const all = (readiness: SiteReadiness) =>
+    setSite(Object.fromEntries(PROVIDER_IDS.map((provider) => [provider, PROVIDERS[provider].ownKeyOnly ? 'own-key' : readiness])) as Record<Provider, SiteReadiness>);
   if (!hasProxy()) return all('no-proxy');
   const health = await proxyHealth();
   if (!health) return all('no-proxy');
@@ -668,9 +676,17 @@ export async function checkSite() {
     Object.fromEntries(
       PROVIDER_IDS.map((provider) => [
         provider,
-        // DeepSeek is off for the whole site unless its owner has turned it on (api.ts, ProxyHealth.deepseek):
-        // then a key of this browser's own counts for nothing either, and the pickers leave its models out.
-        provider === 'deepseek' && !health.deepseek ? 'off' : !health.ai[provider] ? 'no-key' : health.auth && !hasProxyToken() ? 'sign-in' : 'ready',
+        PROVIDERS[provider].ownKeyOnly
+          ? 'own-key'
+          : // DeepSeek is off for the whole site unless its owner has turned it on (api.ts, ProxyHealth.deepseek):
+            // then a key of this browser's own counts for nothing either, and the pickers leave its models out.
+            provider === 'deepseek' && !health.deepseek
+            ? 'off'
+            : !health.ai[provider]
+              ? 'no-key'
+              : health.auth && !hasProxyToken()
+                ? 'sign-in'
+                : 'ready',
       ]),
     ) as Record<Provider, SiteReadiness>,
   );
@@ -703,6 +719,11 @@ export function siteNote(provider: Provider, readiness: SiteReadiness): { short:
       return { short: 'the site’s key is the owner’s', long: `The site’s ${name} key is kept for its owner.${own || ' Pick a model from another provider.'}` };
     case 'off':
       return { short: 'turned off on this site', long: `${name} is turned off on this site: nothing is sent to it, on the site’s key or on one of your own. Its owner can turn it on from Usage → The site.` };
+    case 'own-key':
+      return {
+        short: 'on a key of your own',
+        long: `The site runs on Gemini. ${name} is yours to add: a key of your own, kept in this browser only and sent straight to ${PROVIDERS[provider].host} — the site’s proxy never sees it, and nothing of yours goes to ${PROVIDERS[provider].company} until you add one.`,
+      };
     case 'no-proxy':
       return { short: 'needs a paper proxy', long: `The site’s ${name} key lives on a paper proxy, and this site has no proxy set. Add one under Settings → Paper proxy.${own}` };
     default:
@@ -819,8 +840,18 @@ const listeners = new Set<() => void>();
 function ensureLoaded() {
   if (loaded) return;
   loaded = true;
-  const prefs = loadPrefs();
   const own = ownKeys();
+  // A model that runs only on a key of this browser's own, with no such key here — a Claude a browser chose before the
+  // site moved to Gemini, say — gives way to the site's model, so the window answers rather than asking for a key.
+  const onSiteOr = (model: string | undefined) => (model && PROVIDERS[modelSpec(model).provider].ownKeyOnly && !own[modelSpec(model).provider] ? undefined : model);
+  const loadedPrefs = loadPrefs();
+  const { explainModel, askModel, ...restPrefs } = loadedPrefs;
+  const prefs: Prefs = {
+    ...restPrefs,
+    model: onSiteOr(loadedPrefs.model) ?? DEFAULT_MODEL,
+    ...(onSiteOr(explainModel) ? { explainModel } : {}),
+    ...(onSiteOr(askModel) ? { askModel } : {}),
+  };
   const keys = usableKeys(own, state.site);
   state = { ...state, prefs, history: loadHistory(), own, keys, hasKey: keys[modelSpec(prefs.model).provider] };
   // A Gemini key an earlier build kept in this browser is not needed any more.
