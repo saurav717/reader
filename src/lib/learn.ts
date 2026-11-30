@@ -22,7 +22,7 @@
 //  as one Markdown file per page under Learn/<topic>/ (learnDrive.ts).
 // ===========================================================================
 
-import { explainError, modelSpec, PROVIDERS, sdk, streamModel, tag } from './assistant';
+import { explainError, getState as assistantState, hasKeyFor, modelSpec, PROVIDERS, sdk, streamModel, tag } from './assistant';
 import type { SDK } from './assistant';
 import { currentDbName, db } from './db';
 import { MOTION_FORMAT } from './motion';
@@ -915,12 +915,32 @@ export function pageRequest(track: LearnTrack, nodeId: string): string {
 }
 
 /** Writes one page. A page written before is written again, over the same place. */
+/**
+ * The model a track's pages are written with: the one it was mapped with,
+ * while this browser can ask it — else the one Explain uses now. A track
+ * mapped with a Claude before the site moved to Gemini, with no Claude key
+ * here, goes on in Gemini rather than stopping at a key it has not got.
+ */
+export function trackWriter(track: Pick<LearnTrack, 'model'>): string {
+  if (hasKeyFor(track.model)) return track.model;
+  const prefs = assistantState().prefs;
+  return prefs.explainModel ?? prefs.model;
+}
+
+/** Map and write this track with another model from now on; the pages already written keep theirs. */
+export function setTrackModel(trackId: string, model: string): void {
+  const track = cache.get(trackId);
+  if (!track || track.model === model) return;
+  put({ ...track, model });
+}
+
 export async function writePage(trackId: string, nodeId: string) {
   const track = cache.get(trackId);
   const node = track?.nodes.find((n) => n.id === nodeId);
   if (!track || !node || running || node.kind === 'paper') return;
   const previous = track.pages[nodeId];
-  const page: LearnPage = { nodeId, content: '', model: track.model, created: Date.now(), updated: Date.now(), streaming: true, revisions: previous?.revisions };
+  const writer = trackWriter(track);
+  const page: LearnPage = { nodeId, content: '', model: writer, created: Date.now(), updated: Date.now(), streaming: true, revisions: previous?.revisions };
   const update = (patch: Partial<LearnPage>, persist = false) => {
     const now = cache.get(trackId);
     if (!now) return;
@@ -930,10 +950,10 @@ export async function writePage(trackId: string, nodeId: string) {
   update({});
   let SDK: SDK | null = null;
   try {
-    if (modelSpec(track.model).provider === 'anthropic') SDK = await sdk();
-    const { stop } = await streamOnce(trackId, nodeId, track.model, PAGE_MAX_TOKENS, { system: systemFor(track), messages: [{ role: 'user', content: pageRequest(track, nodeId) }] }, (text, thinking) => update({ content: text, thinking }));
+    if (modelSpec(writer).provider === 'anthropic') SDK = await sdk();
+    const { stop } = await streamOnce(trackId, nodeId, writer, PAGE_MAX_TOKENS, { system: systemFor(track), messages: [{ role: 'user', content: pageRequest(track, nodeId) }] }, (text, thinking) => update({ content: text, thinking }));
     if (stop === 'max_tokens') page.truncated = true;
-    if (stop === 'refusal') page.error = `${PROVIDERS[modelSpec(track.model).provider].name} declined to write this one.`;
+    if (stop === 'refusal') page.error = `${PROVIDERS[modelSpec(writer).provider].name} declined to write this one.`;
   } catch (error) {
     page.error = explainError(error, SDK);
   } finally {

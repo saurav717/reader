@@ -4,7 +4,7 @@
 // a new topic. The map is drawn here (src/lib/learn.ts lays it out).
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { getState, modelSpec, PROVIDERS, subscribe } from '../lib/assistant';
+import { getState, modelSpec, PROVIDERS, setExplainModel, subscribe } from '../lib/assistant';
 import { useStore } from '../lib/store';
 import {
   BOX_H,
@@ -223,7 +223,7 @@ export default function LearnPage({ id, ask, onOpen, onOpenPaper }: Props) {
                 </button>
               ))}
               <span className="find-gap" />
-              <ModelChip value={model} keys={assistant.keys} what="Maps and writes with" onChange={() => undefined} />
+              <ModelChip value={model} keys={assistant.keys} what="Maps and writes with" onChange={(id) => setExplainModel(id)} />
             </div>
             {!hasKey ? (
               <p className="learn-note">

@@ -7,6 +7,7 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { getState, modelSpec, PROVIDERS, setAskModel, subscribe } from '../lib/assistant';
+import { trackWriter } from '../lib/learn';
 import ModelChip from './ModelChip';
 import { parseExplanation, sceneRequest, studioOf } from '../lib/explain';
 import { studioRequest } from '../lib/studio';
@@ -83,7 +84,9 @@ export default function Learn({ trackId, nodeId, onOpen, onOpenPaper, onMap, onC
   const [active, setActive] = useState('');
   const [studioOpen, setStudioOpen] = useState(false);
 
-  const writerModel = page?.model ?? track?.model ?? assistant.prefs.explainModel ?? assistant.prefs.model;
+  // The page's own writer where it has one this browser can ask; else what the track writes with now (learn.ts, trackWriter).
+  const pageWriter = page?.model && assistant.keys[modelSpec(page.model).provider] ? page.model : undefined;
+  const writerModel = pageWriter ?? (track ? trackWriter(track) : (assistant.prefs.explainModel ?? assistant.prefs.model));
   const writer = modelSpec(writerModel).label;
   const askModel = assistant.prefs.askModel ?? writerModel;
   const asker = modelSpec(askModel).label;
