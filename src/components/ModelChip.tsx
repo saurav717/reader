@@ -76,7 +76,9 @@ export default function ModelChip({
         {tag}
       </span>
     ));
-  const cardTitle = (m: (typeof MODELS)[number], can: boolean) => (can ? `Answer with ${m.label}` : `Add a ${PROVIDERS[m.provider].company} key in Settings to use ${m.label}`);
+  // A model on the site's key (Gemini, Google Cloud) wants the proxy, not a key of the reader's; a Claude wants the reader's own key.
+  const needs = (provider: (typeof MODELS)[number]['provider']) => (PROVIDERS[provider].viaProxy ? `the site’s proxy to offer ${PROVIDERS[provider].name}` : `a ${PROVIDERS[provider].company} key of your own, under Settings → AI models`);
+  const cardTitle = (m: (typeof MODELS)[number], can: boolean) => (can ? `Answer with ${m.label}` : `${m.label} needs ${needs(m.provider)}`);
   return (
     <div className="menu-wrap model-chip-wrap" ref={box}>
       <button
@@ -86,7 +88,7 @@ export default function ModelChip({
         aria-expanded={open}
         disabled={disabled}
         onClick={() => setOpen((now) => !now)}
-        title={`${chosen.label} answers here${writerSpec && writerSpec.id !== chosen.id ? ` — ${writerSpec.label} wrote the page` : ''}${ready ? '' : ` · needs a ${PROVIDERS[chosen.provider].company} key in Settings`} · click to choose another`}
+        title={`${chosen.label} answers here${writerSpec && writerSpec.id !== chosen.id ? ` — ${writerSpec.label} wrote the page` : ''}${ready ? '' : ` · needs ${needs(chosen.provider)}`} · click to choose another`}
       >
         <span className="rw-mark" aria-hidden="true">
           {PROVIDERS[chosen.provider].name.slice(0, 1)}

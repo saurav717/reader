@@ -352,7 +352,7 @@ function CodeCell({ block, index, onAsk, asker, writer }: { block: Extract<Block
         <CellRunOutput run={run} expected={block.output} asker={asker} writer={writer} onAsk={onAsk ? (request) => onAsk(request, block.code.slice(0, 1500)) : undefined} onForget={() => forgetRun(key)} />
       ) : block.output !== undefined ? (
         <div className="cell-output">
-          <div className="cell-output-label">Expected output · written by Claude, not run yet</div>
+          <div className="cell-output-label">Expected output · written by {writer ?? 'the model'}, not run yet</div>
           <CopyBlock code={block.output} label="Copy output" />
         </div>
       ) : null}

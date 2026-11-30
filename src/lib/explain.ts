@@ -808,7 +808,8 @@ export function firstMessage(screen: Screen, figures: readonly PaperFigure[], mo
     {
       type: 'text' as const,
       text: `Those are the paper's own figures, as listed in <paper_figures>. ${ask}`,
-      ...(spec.provider === 'anthropic' ? { cache_control: { type: 'ephemeral' as const } } : {}),
+      // Claude caches the prefix, wherever it is served from: Anthropic on the reader's key, or Google Cloud's Vertex AI.
+      ...(spec.provider === 'anthropic' || spec.family === 'anthropic' ? { cache_control: { type: 'ephemeral' as const } } : {}),
     },
   ];
 }

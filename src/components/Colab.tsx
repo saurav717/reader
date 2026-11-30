@@ -450,7 +450,7 @@ function OutputView({ output, marked, offset }: { output: Output; marked: Set<nu
  * answers with — whoever wrote the page — and `writer` the one that wrote
  * the expected output; both default to Claude, as the pages once always were.
  */
-export function CellRunOutput({ run, expected, onAsk, onForget, asker = 'Claude', writer = 'Claude' }: { run: CellRun; expected?: string; onAsk?: (request: string) => void; onForget: () => void; asker?: string; writer?: string }) {
+export function CellRunOutput({ run, expected, onAsk, onForget, asker = 'the model', writer = 'the model' }: { run: CellRun; expected?: string; onAsk?: (request: string) => void; onForget: () => void; asker?: string; writer?: string }) {
   const [showExpected, setShowExpected] = useState(false);
   const live = run.state === 'running' || run.state === 'queued';
   const verdict = live ? 'none' : compareOutput(expected, run.outputs);
@@ -520,7 +520,7 @@ export function CellRunOutput({ run, expected, onAsk, onForget, asker = 'Claude'
       ) : null}
       {showExpected && expected ? (
         <div className="cell-expected">
-          <div className="cell-output-label">Expected output · written by Claude</div>
+          <div className="cell-output-label">Expected output · written by {writer}</div>
           <pre>{expected}</pre>
         </div>
       ) : null}

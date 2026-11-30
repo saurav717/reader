@@ -444,7 +444,7 @@ export default function NotebookPage({
   const lastKey = useRef<{ key: string; at: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const filePick = useRef<HTMLInputElement>(null);
-  /** The model that wrote a page, by name, for the header of the cells seeded from it; Claude when the page does not say. */
+  /** The model that wrote a page, by name, for the header of the cells seeded from it; the ask bar's model when the page does not say. */
   const writerOf = (page: { model?: string } | undefined) => (page?.model ? modelSpec(page.model).label : undefined);
   useEffect(() => {
     // A new notebook opens blank, whatever is written on the pages: the explanation's and the plan's cells come in only when asked for (the start below, or Cells ▾), so explaining the paper never fills the notebook.
