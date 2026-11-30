@@ -194,9 +194,9 @@ AI_FOR = "everyone"
 # Opus and Sonnet. Claude is asked at VERTEX_ANTHROPIC_LOCATION ("global"
 # unless set), the open models in the region VERTEX_LOCATION (us-central1
 # unless set). AI_FOR above says who may ask.
-# VERTEX_MODELS = "anthropic/claude-opus-5-5=Claude Opus 5.5, anthropic/claude-sonnet-5-5=Claude Sonnet 5.5, deepseek-ai/deepseek-v4.1-flash-maas=DeepSeek V4.1 Flash"
-# VERTEX_ANTHROPIC_LOCATION = "global"
-# VERTEX_LOCATION = "us-central1"
+VERTEX_MODELS = "anthropic/claude-opus-5-5=Claude Opus 5.5, anthropic/claude-sonnet-5-5=Claude Sonnet 5.5, anthropic/claude-haiku-5-5=Claude Haiku 5.5, deepseek-ai/deepseek-v4.1-flash-maas=DeepSeek V4.1 Flash"
+VERTEX_ANTHROPIC_LOCATION = "global"
+VERTEX_LOCATION = "us-central1"
 # The app's Google OAuth client ID — public, it is in the site's JavaScript.
 # A Google sign-in is only taken for a pass when Google says it was made for
 # this client; a sign-in some other site obtained is not one to this app.
