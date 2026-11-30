@@ -26,9 +26,9 @@
     "sub": "Koios",
     "subColor": "#d8b46a"
    },
-   "vo": "Reading a paper is three jobs: find it, understand it, run it. Koios puts them in one window, with Gemini.",
+   "vo": "Reading a paper is three jobs: find it, understand it, run it. Koios does all three in one window, with Gemini.",
    "voAt": 0.3,
-   "after": 0.3
+   "after": 0.2
   },
   {
    "name": "find",
@@ -40,7 +40,35 @@
      "to": "scene:open+2"
     }
    ],
-   "vo": "One search across arXiv, OpenAlex, Semantic Scholar and Google Scholar, saved to your own Google Drive."
+   "vo": "One search across archive, OpenAlex, Semantic Scholar and Google Scholar, saved straight into your own Google Drive."
+  },
+  {
+   "name": "copies",
+   "take": "discover",
+   "caption": "論文の*すべての版*と、著者の*すべての論文*。",
+   "clips": [
+    {
+     "from": "copies",
+     "to": "copies+4"
+    },
+    {
+     "from": "profile+3",
+     "to": "profile+7"
+    }
+   ],
+   "vo": "Every place a paper can be read, and every paper a person wrote."
+  },
+  {
+   "name": "read",
+   "take": "showcase",
+   "caption": "PDF のまま、または読みやすく*再流し込み*。",
+   "clips": [
+    {
+     "from": "scene:modes+0.5",
+     "to": "scene:modes+6"
+    }
+   ],
+   "vo": "Read it as typeset, or reflowed to highlight, with your notes beside it."
   },
   {
    "name": "ask",
@@ -49,10 +77,10 @@
    "clips": [
     {
      "from": "scene:ask+3",
-     "to": "scene:ask+11"
+     "to": "scene:ask+11.5"
     }
    ],
-   "vo": "Ask Gemini anything. Every answer points at the exact passage in the paper."
+   "vo": "Ask Gemini about the page. Every answer points at the exact passage in the paper."
   },
   {
    "name": "models",
@@ -76,7 +104,7 @@
      "to": "scene:implement"
     }
    ],
-   "vo": "Press E, and Gemini rewrites the whole paper as a lesson, with figures and runnable code."
+   "vo": "Press E, and Gemini rewrites the whole paper as a lesson: intuition before the maths, diagrams it draws, and code with the output it expects."
   },
   {
    "name": "colab",
@@ -92,7 +120,7 @@
      "to": "scene:colab+14"
     }
    ],
-   "vo": "It plans the implementation, writes the notebook, and runs it in your own Colab, checking each cell against what Gemini expected."
+   "vo": "It plans the implementation, writes the notebook, and runs it in your own Colab, checking each cell against Gemini's prediction."
   },
   {
    "name": "project",
@@ -105,10 +133,10 @@
     },
     {
      "from": "papers",
-     "to": "papers+4"
+     "to": "papers+4.5"
     }
    ],
-   "vo": "Group papers into a project: the papers by role, the bibliography, and the code, together."
+   "vo": "Group papers into a project: each with its role, the bibliography fetched for you, and the code, in one place."
   },
   {
    "name": "write",
@@ -116,15 +144,15 @@
    "caption": "LaTeX で執筆。コンパイルは *Google Cloud Run* で。",
    "clips": [
     {
-     "from": "write",
-     "to": "write+3"
+     "from": "write+0.5",
+     "to": "write+3.5"
     },
     {
      "from": "compile",
-     "to": "compile+4"
+     "to": "compile+4.5"
     }
    ],
-   "vo": "Write the paper in LaTeX right here. It compiles on Google Cloud Run, and the PDF comes back in seconds."
+   "vo": "Write the paper in lah-tek, Overleaf style. It compiles on Google Cloud Run, and the PDF is back in seconds."
   },
   {
    "name": "together",
@@ -137,10 +165,10 @@
     },
     {
      "from": "cite+1",
-     "to": "cite+5"
+     "to": "cite+5.5"
     }
    ],
-   "vo": "Work with your co-authors in the same project, and cite from the bibliography as you write."
+   "vo": "Co-authors work in the same project, citing from the shared bibliography as they write."
   },
   {
    "name": "calendar",
@@ -149,10 +177,10 @@
    "clips": [
     {
      "from": "calendar+0.5",
-     "to": "calendar+4.5"
+     "to": "calendar+5"
     }
    ],
-   "vo": "And your reading plan sits in your own Google Calendar."
+   "vo": "And the plan, the meetings and the deadlines sit in your own Google Calendar."
   },
   {
    "name": "end",
@@ -171,10 +199,10 @@
     "sub": "koios.dev",
     "subColor": "#d8b46a"
    },
-   "vo": "Koios. Read the paper. Understand it. Reproduce it. Write the next one.",
+   "vo": "Koios. Read the paper. Understand it. Reproduce it. Then write the next one.",
    "voAt": 0.5,
-   "after": 1.2,
-   "length": 4
+   "after": 0.6,
+   "length": 3.5
   }
  ]
 }
