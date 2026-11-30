@@ -51,8 +51,12 @@ function greeting(now: Date, name?: string): string {
   const part = t(hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening');
   const first = name?.trim().split(/\s+/)[0];
   if (!first) return part;
-  // Japanese puts the name first, with its honorific.
-  return languageCode() === 'ja' ? `${first}さん、${part}` : `${part}, ${first}`;
+  // Japanese and Korean put the name first, with its honorific; Chinese puts it first too.
+  const code = languageCode();
+  if (code === 'ja') return `${first}さん、${part}`;
+  if (code === 'ko') return `${first}님, ${part}`;
+  if (code === 'zh') return `${first}，${part}`;
+  return `${part}, ${first}`;
 }
 
 /**
