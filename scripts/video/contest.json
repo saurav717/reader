@@ -2,7 +2,7 @@
  "name": "contest",
  "crossfade": 0.25,
  "fit": {
-  "slack": 0.4,
+  "slack": 0.3,
   "maxSpeed": 1.7
  },
  "voice": {
@@ -23,12 +23,12 @@
      "論文を読む。",
      "そして、*動かす*。"
     ],
-    "sub": "Koios",
+    "sub": "Koios — 研究者のワンストップ・プラットフォーム",
     "subColor": "#d8b46a"
    },
-   "vo": "Reading a paper is three jobs: find it, understand it, run it. Koios does all three in one window, with Gemini.",
+   "vo": "Koios is a one-stop platform for researchers: find a paper, understand it, run it, and write your own, all in one window, with Gemini.",
    "voAt": 0.3,
-   "after": 0.2
+   "after": 0.1
   },
   {
    "name": "find",
@@ -40,7 +40,7 @@
      "to": "scene:open+2"
     }
    ],
-   "vo": "One search across archive, OpenAlex, Semantic Scholar and Google Scholar, saved straight into your own Google Drive."
+   "vo": "One search across archive, OpenAlex, Semantic Scholar and Google Scholar, saved into your own Google Drive."
   },
   {
    "name": "copies",
@@ -199,9 +199,9 @@
     "sub": "koios.dev",
     "subColor": "#d8b46a"
    },
-   "vo": "Koios. Read the paper. Understand it. Reproduce it. Then write the next one.",
+   "vo": "Koios. Read, understand, reproduce, and write. One place for all of it.",
    "voAt": 0.5,
-   "after": 0.6,
+   "after": 0.4,
    "length": 3.5
   }
  ]
