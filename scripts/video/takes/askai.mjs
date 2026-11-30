@@ -144,6 +144,25 @@ function standIns({ answers, questions }) {
       ev('message_stop', {});
     });
 
+  // Gemini, through the proxy — the site's model — answering as the real stream does: a candidate per chunk, the usage last.
+  const gemini = (body) =>
+    stream(async (send) => {
+      const chunk = (parts, extra = {}) => send(`data: ${JSON.stringify({ candidates: [{ content: { role: 'model', parts }, ...extra }], ...(extra.finishReason ? { usageMetadata: { promptTokenCount: 9000, candidatesTokenCount: 200, thoughtsTokenCount: 300 }, modelVersion: 'gemini-3.1-pro-preview' } : {}) })}\r\n\r\n`);
+      const contents = body.request?.contents || [];
+      const last = contents.filter((c) => c.role === 'user').at(-1);
+      const key = pick((last?.parts || []).map((part) => part.text || '').join('\n'));
+      const answer = answers[key];
+      await wait(900);
+      const at = answer.search(/\n```(passages|papers)/);
+      const prose = at >= 0 ? answer.slice(0, at) : answer;
+      for (const piece of pieces(prose)) {
+        chunk([{ text: piece }]);
+        await wait(PACE);
+      }
+      if (at >= 0) chunk([{ text: answer.slice(at) }]);
+      chunk([], { finishReason: 'STOP' });
+    });
+
   const deepseek = (body) =>
     stream(async (send) => {
       const chunk = (delta, finish = null) => send(`data: ${JSON.stringify({ id: 'x', object: 'chat.completion.chunk', choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`);
@@ -192,6 +211,7 @@ function standIns({ answers, questions }) {
       return claude(JSON.parse(init?.body ?? (await input.text?.()) ?? '{}'));
     }
     if (url.startsWith('https://api.deepseek.com')) return deepseek(JSON.parse(init?.body ?? '{}'));
+    if (/\/ai\/(vertex\/)?gemini(\/|\?|$)/.test(url)) return gemini(JSON.parse(init?.body ?? '{}'));
     return real(input, init);
   };
 
@@ -228,7 +248,7 @@ export async function setup(context) {
   await context.route('**/api/health', async (route) => {
     const response = await route.fetch();
     const body = await response.json().catch(() => ({ ok: true }));
-    route.fulfill(json({ ...body, ok: true, auth: false, gemini: true, ai: { anthropic: true, deepseek: true, gemini: true }, web: true }));
+    route.fulfill(json({ ...body, ok: true, auth: false, gemini: true, ai: { anthropic: true, deepseek: true, gemini: true }, web: true, vertex: { ready: true, location: 'global', models: [{ id: 'google/gemini-4-argon', label: 'Gemini 4 Argon', family: 'gemini' }, { id: 'google/gemini-4-neon', label: 'Gemini 4 Neon', family: 'gemini' }, { id: 'deepseek-ai/deepseek-v4.1-flash-maas', label: 'DeepSeek V4.1 Flash', family: 'openai' }, { id: 'meta/muse-wonder-1.0', label: 'Muse Wonder', family: 'openai' }] } }));
   });
   await context.route('**/api/web/search*', async (route) => {
     await new Promise((r) => setTimeout(r, 900));
@@ -279,7 +299,7 @@ export async function prepare({ page, arrive }) {
     try {
       localStorage.removeItem('reader.assistant.window');
       localStorage.removeItem('reader.assistant.history.v1');
-      localStorage.setItem('reader.assistant.v1', JSON.stringify({ model: 'claude-opus-5' }));
+      localStorage.setItem('reader.assistant.v1', JSON.stringify({ model: 'gemini-3.1-pro-preview' }));
     } catch {}
   });
   await openPaper(page, arrive, { mode: 'reflow' });

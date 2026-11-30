@@ -33,11 +33,12 @@ const K = ({ children }: { children: ReactNode }) => <kbd className="tour-key">{
 
 const byText = (selector: string, pattern: RegExp, within: ParentNode = document) => Array.from(within.querySelectorAll<HTMLElement>(selector)).find((el) => pattern.test(el.textContent ?? ''));
 
-const CLAUDE = MODELS.find((m) => m.provider === 'anthropic' && /sonnet/i.test(m.id)) ?? MODELS.find((m) => m.provider === 'anthropic') ?? MODELS[0];
+/** The model the replay stands in for: Gemini 3.1 Pro, the site's own. */
+const REPLAY_MODEL = MODELS.find((m) => m.id === 'gemini-3.1-pro-preview') ?? MODELS.find((m) => m.provider === 'gemini') ?? MODELS[0];
 
-/** A radio for Claude in a model picker, so every replayed page is written by the model the replay stands in for. */
-const pickClaude = async (c: Cursor, within: Element | null) => {
-  const radio = within ? byText('.model-pick [role="radio"]', /sonnet/i, within) ?? byText('.model-pick [role="radio"]', /claude/i, within) : null;
+/** A radio for the replay's model in a model picker, so every replayed page is written by the model the replay stands in for. */
+const pickReplayModel = async (c: Cursor, within: Element | null) => {
+  const radio = within ? byText('.model-pick [role="radio"]', /3\.1 Pro/i, within) ?? byText('.model-pick [role="radio"]', /gemini/i, within) : null;
   if (radio && radio.getAttribute('aria-checked') !== 'true') await c.click(radio, 500);
 };
 
@@ -109,7 +110,7 @@ const SCENES: Scene[] = [
     ),
     replay: true,
     run: async (c, host) => {
-      setModel(CLAUDE.id);
+      setModel(REPLAY_MODEL.id);
       host.closeAssistant();
       await c.sleep(300);
       await c.press('\\', { ctrl: true }, 900);
@@ -139,7 +140,7 @@ const SCENES: Scene[] = [
       const page = await c.waitFor(() => document.querySelector<HTMLElement>('.explain-start') ?? document.querySelector<HTMLElement>('.explain-section'), 10_000);
       if (!page) throw new Halt('The Explanation page did not open.');
       if (page.classList.contains('explain-start')) {
-        await pickClaude(c, page);
+        await pickReplayModel(c, page);
         const cta = page.querySelector<HTMLElement>('.btn.primary.cta');
         if (!cta) throw new Halt('The Explain button is not there — a key is wanted first.');
         await c.click(cta, 600);
@@ -160,7 +161,7 @@ const SCENES: Scene[] = [
       await c.click(tab, 900);
       const page = await c.waitFor(() => document.querySelector<HTMLElement>('.explain-start') ?? document.querySelector<HTMLElement>('.explain-section'), 10_000);
       if (page?.classList.contains('explain-start')) {
-        await pickClaude(c, page);
+        await pickReplayModel(c, page);
         const cta = page.querySelector<HTMLElement>('.btn.primary.cta');
         if (cta) await c.click(cta, 600);
       }
@@ -185,7 +186,7 @@ const SCENES: Scene[] = [
       const page = await c.waitFor(() => document.querySelector<HTMLElement>('.nb-start') ?? document.querySelector<HTMLElement>('.nb-cell'), 10_000);
       if (!page) throw new Halt('The notebook did not open.');
       if (page.classList.contains('nb-start')) {
-        await pickClaude(c, page);
+        await pickReplayModel(c, page);
         const cta = page.querySelector<HTMLElement>('.btn.primary.cta');
         if (!cta) throw new Halt('The notebook cannot be written without a key.');
         await c.click(cta, 600);

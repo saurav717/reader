@@ -4,9 +4,10 @@
  * a paper be asked about, explained, planned and run without a key, a Colab
  * sign-in or a wait.
  *
- * While it is installed, window.fetch answers the model's endpoints (Claude,
- * direct or through the proxy) from the fixtures in src/showcase/, as the
- * same SSE stream the real API sends, and the proxy's /colab routes as a
+ * While it is installed, window.fetch answers the model's endpoints (Gemini
+ * through the proxy, which the site runs on; Claude, direct or through the
+ * proxy) from the fixtures in src/showcase/, as the same SSE stream each
+ * real API sends, and the proxy's /colab routes as a
  * runtime on a T4; window.WebSocket answers that runtime's kernel socket
  * with a stand-in kernel that "runs" the notebook's cells. The way the smoke
  * scripts do it, inside the page. Everything else goes out as it always did.
@@ -76,6 +77,17 @@ function replyFor(body: string): { text: string; size: number; everyMs: number }
 }
 
 const isModelUrl = (url: string) => url.startsWith('https://api.anthropic.com/') || /\/ai\/anthropic(\/|\?|$)/.test(url);
+/** Gemini, as the app asks it: through the proxy's /ai/gemini (or Google's own host, were a key of the browser's own ever used). */
+const isGeminiUrl = (url: string) => url.startsWith('https://generativelanguage.googleapis.com/') || /\/ai\/(vertex\/)?gemini(\/|\?|$)/.test(url);
+
+/** Gemini's stream for a reply, chunk by chunk — the shape src/lib/gemini.ts reads: each chunk a candidate with text parts, the last with the finish and the usage. */
+function geminiEvents(text: string, size: number): string[] {
+  const chunk = (data: unknown) => `data: ${JSON.stringify(data)}\r\n\r\n`;
+  const events: string[] = [];
+  for (let i = 0; i < text.length; i += size) events.push(chunk({ candidates: [{ content: { role: 'model', parts: [{ text: text.slice(i, i + size) }] } }] }));
+  events.push(chunk({ candidates: [{ content: { role: 'model', parts: [] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 9000, candidatesTokenCount: Math.ceil(text.length / 4), thoughtsTokenCount: 600 }, modelVersion: 'gemini-3.1-pro-preview' }));
+  return events;
+}
 const isColabUrl = (url: string) => /\/colab\//.test(new URL(url, window.location.href).pathname);
 
 // ----------------------------------------------------------- the runtime ---
@@ -251,10 +263,10 @@ export function installReplay(): () => void {
   const RealSocket = window.WebSocket;
   window.fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    if (isModelUrl(url)) {
+    if (isModelUrl(url) || isGeminiUrl(url)) {
       const body = typeof init?.body === 'string' ? init.body : '';
       const { text, size, everyMs } = replyFor(body);
-      return streamed(sseEvents(text, size), everyMs);
+      return streamed(isGeminiUrl(url) ? geminiEvents(text, size) : sseEvents(text, size), everyMs);
     }
     if (isColabUrl(url)) return colabReply(new URL(url, window.location.href).pathname, (init?.method ?? 'GET').toUpperCase());
     return realFetch(input, init);

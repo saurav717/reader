@@ -47,10 +47,18 @@ const frames = (seconds) => Math.round(seconds * FPS);
 // ------------------------------------------------------------ the voice ---
 
 function speak(text) {
-  const file = path.join(VO, `${hash(`${EDL.voice.name}|${EDL.voice.instructions}|${text}`)}.wav`);
+  const local = process.env.PIPER_MODEL || '';
+  const file = path.join(VO, `${hash(`${local ? `piper:${path.basename(local)}` : EDL.voice.name}|${EDL.voice.instructions}|${text}`)}.wav`);
   if (existsSync(file)) return file;
-  // curl rather than fetch: it goes through HTTPS_PROXY when the machine has one.
   const raw = path.join(WORK, `${path.basename(file, '.wav')}-raw.wav`);
+  const trim = 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse';
+  if (local) {
+    // A voice on this machine (Piper): PIPER_MODEL is the .onnx, PIPER the binary (piper, unless set).
+    execFileSync(process.env.PIPER || 'piper', ['--model', local, '--length_scale', process.env.PIPER_PACE || '0.95', '--output_file', raw], { input: text, stdio: ['pipe', 'ignore', 'inherit'] });
+    ffmpeg(['-i', raw, '-af', trim, '-ar', '48000', '-ac', '2', file]);
+    return file;
+  }
+  // curl rather than fetch: it goes through HTTPS_PROXY when the machine has one.
   const body = JSON.stringify({ model: 'gpt-4o-mini-tts', voice: EDL.voice.name, input: text, instructions: EDL.voice.instructions, response_format: 'wav' });
   const ask = () => execFileSync('curl', [
     '-sS', '-o', raw, '-w', '%{http_code}', 'https://api.openai.com/v1/audio/speech', '-H', 'Content-Type: application/json',
@@ -67,7 +75,6 @@ function speak(text) {
     return null;
   }
   // The model leaves air at both ends: the edit decides where the pauses go.
-  const trim = 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse';
   ffmpeg(['-i', raw, '-af', trim, '-ar', '48000', '-ac', '2', file]);
   return file;
 }
@@ -81,6 +88,10 @@ const fontFaces = `
 @font-face { font-family: 'Plex'; src: url('file://${FONTS}/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2'); font-weight: 500; }
 @font-face { font-family: 'Plex'; src: url('file://${FONTS}/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2'); font-weight: 600; }
 @font-face { font-family: 'Plex Mono'; src: url('file://${FONTS}/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2'); font-weight: 400; }
+@font-face { font-family: 'Noto Sans JP'; src: url('file://${FONTS}/@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-400-normal.woff2'); font-weight: 400; }
+@font-face { font-family: 'Noto Sans JP'; src: url('file://${FONTS}/@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-500-normal.woff2'); font-weight: 500; }
+@font-face { font-family: 'Noto Sans JP'; src: url('file://${FONTS}/@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-600-normal.woff2'); font-weight: 600; }
+@font-face { font-family: 'Noto Sans JP'; src: url('file://${FONTS}/@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-700-normal.woff2'); font-weight: 700; }
 `;
 export const MARK = (await readFile(path.join(ROOT, 'public/icons/koios.svg'), 'utf8')).replace(/<!--[\s\S]*?-->/g, '');
 const gold = (text) => text.replace(/\*(.+?)\*/g, '<i style="color:#e3c27d">$1</i>');
@@ -91,7 +102,7 @@ async function render(html, name, { transparent = true } = {}) {
   const file = path.join(WORK, `${name}.png`);
   await page.setContent(`<!doctype html><html><head><style>${fontFaces}
     html, body { margin: 0; width: ${W}px; height: ${H}px; background: transparent; overflow: hidden; }
-    body { font-family: 'Plex', sans-serif; -webkit-font-smoothing: antialiased; color: #f2ede1; }
+    body { font-family: 'Plex', 'Noto Sans JP', sans-serif; -webkit-font-smoothing: antialiased; color: #f2ede1; }
   </style></head><body>${html}</body></html>`);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: file, omitBackground: transparent });
@@ -102,7 +113,7 @@ async function render(html, name, { transparent = true } = {}) {
 const caption = (text, name) =>
   render(
     `<div style="position:absolute; left:0; right:0; bottom:56px; display:flex; justify-content:center;">
-      <div style="max-width:1500px; text-align:center; background:rgba(14,19,34,0.9); border:1px solid rgba(216,180,106,0.4); border-radius:20px; padding:18px 36px 20px; font-family:'Newsreader'; font-size:48px; line-height:1.18; letter-spacing:-0.01em; box-shadow:0 18px 50px rgba(0,0,0,0.4);">${gold(text)}</div></div>`,
+      <div style="max-width:1500px; text-align:center; background:rgba(14,19,34,0.9); border:1px solid rgba(216,180,106,0.4); border-radius:20px; padding:18px 36px 20px; font-family: 'Newsreader', 'Noto Sans JP'; font-size:48px; line-height:1.18; letter-spacing:-0.01em; box-shadow:0 18px 50px rgba(0,0,0,0.4);">${gold(text)}</div></div>`,
     name,
   );
 
@@ -122,8 +133,8 @@ const cardWords = (card, name) =>
     `<div style="position:absolute; inset:0; background:linear-gradient(90deg, rgba(6,8,15,0.82) 0%, rgba(6,8,15,0.45) 50%, rgba(6,8,15,0) 78%);"></div>
      <div style="position:absolute; left:150px; top:0; bottom:0; display:flex; flex-direction:column; justify-content:center; max-width:1150px;">
       ${card.kicker ? `<div style="font-family:'Plex Mono'; font-size:26px; color:#d8b46a; letter-spacing:0.14em; margin-bottom:34px">${card.kicker}</div>` : ''}
-      ${card.mark ? `<div style="display:flex; align-items:center; gap:26px; margin-bottom:46px;"><div style="width:96px; height:96px">${MARK.replace('<svg', '<svg width="96" height="96"')}</div><div style="font-family:'Newsreader'; font-size:76px; letter-spacing:0.01em;">Koios</div></div>` : ''}
-      <div style="font-family:'Newsreader'; font-weight:400; font-size:${card.size || 92}px; line-height:1.08; letter-spacing:-0.015em;">${card.lines.map(gold).join('<br>')}</div>
+      ${card.mark ? `<div style="display:flex; align-items:center; gap:26px; margin-bottom:46px;"><div style="width:96px; height:96px">${MARK.replace('<svg', '<svg width="96" height="96"')}</div><div style="font-family: 'Newsreader', 'Noto Sans JP'; font-size:76px; letter-spacing:0.01em;">Koios</div></div>` : ''}
+      <div style="font-family: 'Newsreader', 'Noto Sans JP'; font-weight:400; font-size:${card.size || 92}px; line-height:1.08; letter-spacing:-0.015em;">${card.lines.map(gold).join('<br>')}</div>
       ${card.sub ? `<div style="margin-top:40px; font-size:${card.subSize || 32}px; line-height:1.45; color:${card.subColor || '#cfc8b8'}; max-width:980px">${gold(card.sub)}</div>` : ''}
      </div>`,
     name,

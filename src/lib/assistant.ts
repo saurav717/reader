@@ -660,14 +660,15 @@ const storedKey = (provider: Provider) => {
 };
 export const keyFor = (provider: Provider) => {
   // The showcase's replay: a key that is never sent anywhere, so the pages and the chat run on the stand-in.
-  if (replaying() && provider === 'anthropic') return SHOWCASE_KEY;
+  // The showcase's replay: a key that is never sent anywhere, so the pages and the chat run on the stand-in — Gemini, the site's model, and Claude.
+  if (replaying() && (provider === 'anthropic' || provider === 'gemini')) return SHOWCASE_KEY;
   return PROVIDERS[provider].viaProxy ? '' : memKeys[provider] || storedKey(provider);
 };
 
 /** The keys again, after the showcase's replay starts or ends: what is usable has changed without a key being typed. */
 export function refreshKeys(): void {
   clients.own = null;
-  const own = { ...state.own, anthropic: Boolean(keyFor('anthropic')) };
+  const own = ownKeys();
   const keys = usableKeys(own, state.site);
   set({ own, keys, hasKey: keys[modelSpec(state.prefs.model).provider] });
 }
