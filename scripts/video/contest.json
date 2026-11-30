@@ -1,0 +1,208 @@
+{
+ "name": "contest",
+ "crossfade": 0.25,
+ "fit": {
+  "slack": 0.3,
+  "maxSpeed": 1.7
+ },
+ "voice": {
+  "name": "piper-lessac",
+  "instructions": "A calm, clear narrator for a 90-second product demo.",
+  "gap": 0.25
+ },
+ "shots": [
+  {
+   "name": "hook",
+   "card": {
+    "scene": "scene-01.jpg",
+    "focus": [
+     0.9,
+     0.5
+    ],
+    "lines": [
+     "論文を読む。",
+     "そして、*動かす*。"
+    ],
+    "sub": "Koios — 研究者のワンストップ・プラットフォーム",
+    "subColor": "#d8b46a"
+   },
+   "vo": "Koios is a one-stop platform for researchers: find a paper, understand it, run it, and write your own, all in one window, with Gemini.",
+   "voAt": 0.3,
+   "after": 0.1
+  },
+  {
+   "name": "find",
+   "take": "showcase",
+   "caption": "arXiv、OpenAlex、Semantic Scholar、Google Scholar を*一度に*検索。",
+   "clips": [
+    {
+     "from": "scene:find",
+     "to": "scene:open+2"
+    }
+   ],
+   "vo": "One search across archive, OpenAlex, Semantic Scholar and Google Scholar, saved into your own Google Drive."
+  },
+  {
+   "name": "copies",
+   "take": "discover",
+   "caption": "論文の*すべての版*と、著者の*すべての論文*。",
+   "clips": [
+    {
+     "from": "copies",
+     "to": "copies+4"
+    },
+    {
+     "from": "profile+3",
+     "to": "profile+7"
+    }
+   ],
+   "vo": "Every place a paper can be read, and every paper a person wrote."
+  },
+  {
+   "name": "read",
+   "take": "showcase",
+   "caption": "PDF のまま、または読みやすく*再流し込み*。",
+   "clips": [
+    {
+     "from": "scene:modes+0.5",
+     "to": "scene:modes+6"
+    }
+   ],
+   "vo": "Read it as typeset, or reflowed to highlight, with your notes beside it."
+  },
+  {
+   "name": "ask",
+   "take": "showcase",
+   "caption": "*Gemini* が、論文の該当箇所を指して答える。",
+   "clips": [
+    {
+     "from": "scene:ask+3",
+     "to": "scene:ask+11.5"
+    }
+   ],
+   "vo": "Ask Gemini about the page. Every answer points at the exact passage in the paper."
+  },
+  {
+   "name": "models",
+   "take": "askai",
+   "caption": "*Gemini 3.1 Pro*。Google Cloud の Gemini 4、DeepSeek、Muse も。",
+   "clips": [
+    {
+     "from": "models+0.5",
+     "to": "models+5"
+    }
+   ],
+   "vo": "It runs on Gemini 3.1 Pro, with Gemini 4, DeepSeek and Muse a click away through Google Cloud."
+  },
+  {
+   "name": "explain",
+   "take": "showcase",
+   "caption": "*E* を押すと、Gemini が論文全体を授業に書き直す。",
+   "clips": [
+    {
+     "from": "scene:explain+8.5",
+     "to": "scene:implement"
+    }
+   ],
+   "vo": "Press E, and Gemini rewrites the whole paper as a lesson: intuition before the maths, diagrams it draws, and code with the output it expects."
+  },
+  {
+   "name": "colab",
+   "take": "showcase",
+   "caption": "実装計画から、自分の *Colab* で動くノートブックへ。",
+   "clips": [
+    {
+     "from": "scene:implement+1",
+     "to": "scene:implement+3.5"
+    },
+    {
+     "from": "scene:colab+7",
+     "to": "scene:colab+14"
+    }
+   ],
+   "vo": "It plans the implementation, writes the notebook, and runs it in your own Colab, checking each cell against Gemini's prediction."
+  },
+  {
+   "name": "project",
+   "take": "projects",
+   "caption": "論文を*プロジェクト*に。論文、文献、コードを一か所に。",
+   "clips": [
+    {
+     "from": "board",
+     "to": "board+3"
+    },
+    {
+     "from": "papers",
+     "to": "papers+4.5"
+    }
+   ],
+   "vo": "Group papers into a project: each with its role, the bibliography fetched for you, and the code, in one place."
+  },
+  {
+   "name": "write",
+   "take": "projects",
+   "caption": "LaTeX で執筆。コンパイルは *Google Cloud Run* で。",
+   "clips": [
+    {
+     "from": "write+0.5",
+     "to": "write+3.5"
+    },
+    {
+     "from": "compile",
+     "to": "compile+4.5"
+    }
+   ],
+   "vo": "Write the paper in lah-tek, Overleaf style. It compiles on Google Cloud Run, and the PDF is back in seconds."
+  },
+  {
+   "name": "together",
+   "take": "projects",
+   "caption": "共同研究者と*一緒に*。引用は書きながら。",
+   "clips": [
+    {
+     "from": "presence",
+     "to": "presence+3.5"
+    },
+    {
+     "from": "cite+1",
+     "to": "cite+5.5"
+    }
+   ],
+   "vo": "Co-authors work in the same project, citing from the shared bibliography as they write."
+  },
+  {
+   "name": "calendar",
+   "take": "projects",
+   "caption": "読書の計画は、自分の *Google カレンダー* に。",
+   "clips": [
+    {
+     "from": "calendar+0.5",
+     "to": "calendar+5"
+    }
+   ],
+   "vo": "And the plan, the meetings and the deadlines sit in your own Google Calendar."
+  },
+  {
+   "name": "end",
+   "card": {
+    "scene": "scene-03.jpg",
+    "focus": [
+     0.85,
+     0.5
+    ],
+    "mark": true,
+    "lines": [
+     "読む。理解する。",
+     "*再現する*。"
+    ],
+    "size": 84,
+    "sub": "koios.dev",
+    "subColor": "#d8b46a"
+   },
+   "vo": "Koios. Read, understand, reproduce, and write. One place for all of it.",
+   "voAt": 0.5,
+   "after": 0.4,
+   "length": 3.5
+  }
+ ]
+}

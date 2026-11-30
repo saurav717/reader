@@ -1,6 +1,8 @@
 /**
- * The language the site answers in. One choice, under Settings → Appearance,
- * kept in this browser: every model the site asks — Ask AI, Explain,
+ * The language the site speaks. It follows the browser's language where
+ * the site offers it — a reader in Japan whose browser asks for Japanese
+ * sees Japanese, and anyone else English — until a language is picked by
+ * hand under Settings → Appearance, which is kept in this browser: every model the site asks — Ask AI, Explain,
  * Implementation, Learn, the notebook's bar, the citation lookup — is told
  * to write in it, and the page says so to the browser (`<html lang>`), so
  * spell-checkers and screen readers follow. English, the default, adds no
@@ -36,26 +38,51 @@ export const LANGUAGES: readonly Language[] = [
 ];
 
 const STORE = 'reader.language';
+/** The choice that follows the browser: the default, until a language is picked by hand. */
+export const AUTO = 'auto';
 const listeners = new Set<() => void>();
-let code = read();
+/** What was chosen: a language's code, or AUTO. */
+let choice = read();
+let code = resolve(choice);
 
 function read(): string {
   try {
     const saved = localStorage.getItem(STORE) || '';
-    return LANGUAGES.some((language) => language.code === saved) ? saved : 'en';
+    return saved === AUTO || LANGUAGES.some((language) => language.code === saved) ? saved : AUTO;
   } catch {
-    return 'en';
+    return AUTO;
   }
 }
 
-/** The chosen language's code: `en` unless set. */
+/**
+ * The language the browser asks for, where it is one the site offers: the
+ * first of navigator.languages whose language part matches (ja-JP is ja,
+ * pt-BR is pt, zh-Hant is zh); English when none does, or without a browser.
+ */
+export function browserLanguage(): string {
+  const asked = typeof navigator !== 'undefined' ? [...(navigator.languages || []), navigator.language].filter(Boolean) : [];
+  for (const tag of asked) {
+    const base = String(tag).toLowerCase().split(/[-_]/)[0];
+    if (LANGUAGES.some((language) => language.code === base)) return base;
+  }
+  return 'en';
+}
+
+function resolve(chosen: string): string {
+  return chosen === AUTO ? browserLanguage() : chosen;
+}
+
+/** The language in effect: the one chosen, or the browser's when the choice is to follow it; `en` when neither says. */
 export const languageCode = (): string => code;
+/** What was chosen: a code, or AUTO. */
+export const languageChoice = (): string => choice;
 /** The chosen language. */
 export const language = (): Language => LANGUAGES.find((entry) => entry.code === code) ?? LANGUAGES[0];
 
 export function setLanguage(next: string): void {
-  if (!LANGUAGES.some((entry) => entry.code === next) || next === code) return;
-  code = next;
+  if ((next !== AUTO && !LANGUAGES.some((entry) => entry.code === next)) || next === choice) return;
+  choice = next;
+  code = resolve(next);
   try {
     localStorage.setItem(STORE, next);
   } catch {

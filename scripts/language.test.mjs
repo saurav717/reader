@@ -11,7 +11,8 @@ const lang = await load('src/lib/language.ts');
 after(cleanup);
 
 describe('the language the models answer in', () => {
-  it('is English until chosen, which adds nothing to a prompt', () => {
+  it('follows the browser, which here asks for nothing, so is English until chosen — which adds nothing to a prompt', () => {
+    assert.equal(lang.languageChoice(), 'auto');
     assert.equal(lang.languageCode(), 'en');
     assert.equal(lang.languageInstruction(), '');
     const system = [{ type: 'text', text: 'Be brief' }];
@@ -46,5 +47,21 @@ describe('the language the models answer in', () => {
   it('ignores a language it does not offer', () => {
     lang.setLanguage('xx');
     assert.equal(lang.languageCode(), 'en');
+  });
+  it('reads the browser’s language by its language part, where the site offers it', () => {
+    // Node has a navigator of its own, read-only: stand one in for the test, then put Node's back.
+    const own = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const pretend = (languages) => Object.defineProperty(globalThis, 'navigator', { value: { languages, language: languages[0] }, configurable: true });
+    try {
+      pretend(['ja-JP', 'en-US']);
+      assert.equal(lang.browserLanguage(), 'ja');
+      pretend(['pt-BR']);
+      assert.equal(lang.browserLanguage(), 'pt');
+      pretend(['sv-SE']);
+      assert.equal(lang.browserLanguage(), 'en');
+    } finally {
+      if (own) Object.defineProperty(globalThis, 'navigator', own);
+      else delete globalThis.navigator;
+    }
   });
 });

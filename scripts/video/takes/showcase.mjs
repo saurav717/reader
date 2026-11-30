@@ -21,6 +21,12 @@ export async function setup(context) {
   const ATOM = `<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"><entry><id>http://arxiv.org/abs/1706.03762v7</id><updated>2023-08-02T00:41:18Z</updated><published>2017-06-12T17:57:34Z</published><title>${TITLE}</title><summary>The dominant sequence transduction models are based on complex recurrent or convolutional neural networks.</summary><author><name>Ashish Vaswani</name></author><author><name>Noam Shazeer</name></author><link href="http://arxiv.org/abs/1706.03762v7" rel="alternate" type="text/html"/><link title="pdf" href="http://arxiv.org/pdf/1706.03762v7" rel="related" type="application/pdf"/><category term="cs.CL"/></entry></feed>`;
   await context.route('**/api/arxiv/query*', (route) => route.fulfill({ status: 200, contentType: 'application/atom+xml', body: ATOM }));
   await context.route('**/api/arxiv/html*', (route) => route.fulfill({ status: 404, body: '' }));
+  // The proxy as the site's is: Gemini on its key, and Google Cloud's models beside it, so the pickers look as they do on koios.dev.
+  await context.route('**/api/health', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json().catch(() => ({ ok: true }));
+    route.fulfill(json({ ...body, ok: true, auth: false, gemini: true, ai: { anthropic: false, deepseek: false, gemini: true }, web: true, vertex: { ready: true, location: 'global', models: [{ id: 'google/gemini-4-argon', label: 'Gemini 4 Argon', family: 'gemini' }, { id: 'google/gemini-4-neon', label: 'Gemini 4 Neon', family: 'gemini' }, { id: 'deepseek-ai/deepseek-v4.1-flash-maas', label: 'DeepSeek V4.1 Flash', family: 'openai' }, { id: 'meta/muse-wonder-1.0', label: 'Muse Wonder', family: 'openai' }] } }));
+  });
   await context.addInitScript(() => {
     let last = '';
     new MutationObserver(() => {
