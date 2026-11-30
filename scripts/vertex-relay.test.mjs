@@ -29,7 +29,7 @@ describe('the catalogue', () => {
   it('tells /health whether it can ask, where, and which models', () => {
     const health = vertexHealth(ENV, { configured: true, project: 'p' });
     assert.equal(health.ready, true);
-    assert.equal(health.location, 'us-central1');
+    assert.equal(health.location, 'global');
     assert.deepEqual(health.models[1], { id: 'deepseek-ai/deepseek-v4.1-flash-maas', label: 'Deepseek V4.1 Flash', family: 'openai' });
     assert.equal(vertexHealth(ENV, { configured: false, project: 'p' }).ready, false);
     assert.equal(vertexHealth({ VERTEX_MODELS: 'nothing' }, { configured: true, project: 'p' }).ready, false);
@@ -38,10 +38,10 @@ describe('the catalogue', () => {
 
 describe('where each model is asked', () => {
   const [claude, deepseek] = vertexCatalogue(ENV);
-  it('is the region’s host for the open models and the global one for Claude, unless set otherwise', () => {
-    assert.deepEqual(vertexLocation({}), { location: 'us-central1', host: 'us-central1-aiplatform.googleapis.com' });
+  it('is the global endpoint for every family, or the region a setting names', () => {
+    assert.deepEqual(vertexLocation({}), { location: 'global', host: 'aiplatform.googleapis.com' });
+    assert.deepEqual(vertexLocation({ VERTEX_LOCATION: 'us-central1' }), { location: 'us-central1', host: 'us-central1-aiplatform.googleapis.com' });
     assert.deepEqual(vertexLocation({}, 'anthropic'), { location: 'global', host: 'aiplatform.googleapis.com' });
-    assert.deepEqual(vertexLocation({ VERTEX_LOCATION: 'global' }), { location: 'global', host: 'aiplatform.googleapis.com' });
     assert.deepEqual(vertexLocation({ VERTEX_ANTHROPIC_LOCATION: 'us-east5' }, 'anthropic'), { location: 'us-east5', host: 'us-east5-aiplatform.googleapis.com' });
   });
   it('is Anthropic’s streamRawPredict for Claude and the OpenAI-compatible endpoint for the rest', () => {

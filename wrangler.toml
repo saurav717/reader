@@ -193,12 +193,12 @@ AI_FOR = "everyone"
 # way the Model Garden names them, comma-separated; unset, the current Claude
 # Opus and Sonnet. A publisher of `google` offers Gemini's other models,
 # beyond the three on the Gemini API key. Gemini and Claude are asked at the
-# global endpoint (VERTEX_GEMINI_LOCATION and VERTEX_ANTHROPIC_LOCATION name
-# a region instead), the open models in the region VERTEX_LOCATION
-# (us-central1 unless set). AI_FOR above says who may ask.
+# global endpoint, as are the open models as a service; VERTEX_GEMINI_LOCATION,
+# VERTEX_ANTHROPIC_LOCATION and VERTEX_LOCATION name a region instead, where a
+# model is served there and the project's quota allows. AI_FOR above says who may ask.
 VERTEX_MODELS = "google/gemini-4-argon=Gemini 4 Argon, google/gemini-4-hydrogen=Gemini 4 Hydrogen, google/gemini-4-neon=Gemini 4 Neon, google/gemini-4-carbon=Gemini 4 Carbon, anthropic/claude-opus-5-5=Claude Opus 5.5, anthropic/claude-sonnet-5-5=Claude Sonnet 5.5, anthropic/claude-haiku-5-5=Claude Haiku 5.5, deepseek-ai/deepseek-v4.1-flash-maas=DeepSeek V4.1 Flash"
 VERTEX_ANTHROPIC_LOCATION = "global"
-VERTEX_LOCATION = "us-central1"
+VERTEX_LOCATION = "global"
 # The app's Google OAuth client ID — public, it is in the site's JavaScript.
 # A Google sign-in is only taken for a pass when Google says it was made for
 # this client; a sign-in some other site obtained is not one to this app.

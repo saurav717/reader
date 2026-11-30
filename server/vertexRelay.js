@@ -23,8 +23,8 @@
  * with anthropic_version in the body); every other publisher through the
  * OpenAI-compatible chat completions endpoint, with the full
  * `publisher/model` id as the model. The region is
- * VERTEX_ANTHROPIC_LOCATION for Claude (global unless set) and VERTEX_LOCATION
- * for the rest (us-central1 unless set). Written against web APIs only, so
+ * VERTEX_ANTHROPIC_LOCATION for Claude and VERTEX_LOCATION for the rest, each
+ * `global` unless set. Written against web APIs only, so
  * the Worker imports it.
  */
 
@@ -79,16 +79,14 @@ export function vertexCatalogue(env) {
 }
 
 /**
- * Where Vertex is asked, and the host that goes with it. Anthropic's models
- * are served from the `global` endpoint (and a few regions); the open models
- * from a region, us-central1 for most. So two settings: VERTEX_ANTHROPIC_LOCATION
- * (global unless set) for Claude, VERTEX_LOCATION (us-central1 unless set)
- * for the rest.
+ * Where Vertex is asked, and the host that goes with it: the global endpoint,
+ * unless a family's setting names a region.
  */
 export function vertexLocation(env, family = 'openai') {
-  // Gemini is served from the global endpoint too, unless VERTEX_GEMINI_LOCATION names a region.
+  // Every family is served from the global endpoint unless its setting names a region: Google's models and the
+  // open ones as a service are global-only in most projects, and Anthropic's are global or a few regions.
   const set = family === 'anthropic' ? env.VERTEX_ANTHROPIC_LOCATION : family === 'gemini' ? env.VERTEX_GEMINI_LOCATION : env.VERTEX_LOCATION;
-  const location = String(set || '').trim() || (family === 'openai' ? 'us-central1' : 'global');
+  const location = String(set || '').trim() || 'global';
   return { location, host: location === 'global' ? 'aiplatform.googleapis.com' : `${location}-aiplatform.googleapis.com` };
 }
 
