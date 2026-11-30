@@ -2837,7 +2837,8 @@ as the Model Garden names them:
 ```bash
 npx --yes wrangler@4 secret put GCP_SERVICE_ACCOUNT_KEY   # the service account's JSON key
 # wrangler.toml [vars] — publisher/model[=Label], comma-separated; unset, the current Claude Opus and Sonnet
-VERTEX_MODELS = "anthropic/claude-opus-5-5=Claude Opus 5.5, deepseek-ai/deepseek-v4.1-flash-maas=DeepSeek V4.1 Flash"
+VERTEX_MODELS = "google/gemini-4-neon=Gemini 4 Neon, anthropic/claude-opus-5-5=Claude Opus 5.5, deepseek-ai/deepseek-v4.1-flash-maas=DeepSeek V4.1 Flash, meta/muse-ember-1.0=Muse Ember|responses"
+# |responses marks a model behind Vertex's OpenAI Responses API (Meta's Muse); the Worker turns its stream into chat chunks
 VERTEX_ANTHROPIC_LOCATION = "global"   # where Claude is asked; or a region that has it and quota, such as us-east5
 VERTEX_LOCATION = "global"             # where the open models are asked; most are global-only
 ```

@@ -8,7 +8,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { checkVertex, DEFAULT_VERTEX_MODELS, relayVertex, vertexCatalogue, vertexHealth, vertexLocation, vertexUrl, VertexRefused } = await import('../server/vertexRelay.js');
+const { checkVertex, DEFAULT_VERTEX_MODELS, relayVertex, responsesToChat, vertexCatalogue, vertexHealth, vertexLocation, vertexUrl, VertexRefused } = await import('../server/vertexRelay.js');
 const { usageIn } = await import('../server/aiRelay.js');
 
 const ENV = { VERTEX_MODELS: 'anthropic/claude-opus-5-5=Claude Opus 5.5, deepseek-ai/deepseek-v4.1-flash-maas\nnot a model, anthropic/claude-opus-5-5' };
@@ -93,6 +93,49 @@ describe('Gemini’s other models', () => {
     assert.deepEqual(body.generationConfig, { maxOutputTokens: 100, thinkingConfig: { thinkingLevel: 'low', includeThoughts: true } });
     assert.equal(body.tools, undefined);
     assert.throws(() => checkVertex('gemini', { model: 'claude-sonnet-5-5', request: { contents: [] } }, catalogue), VertexRefused);
+  });
+});
+
+describe('a model behind the Responses API (Meta’s Muse)', () => {
+  const catalogue = vertexCatalogue({ VERTEX_MODELS: 'meta/muse-ember-1.0=Muse Ember|responses, deepseek-ai/deepseek-v4.1-flash-maas' });
+  it('is marked in the catalogue, asked at the global Responses endpoint, and an open model as far as the app knows', () => {
+    assert.equal(catalogue[0].family, 'responses');
+    assert.equal(vertexUrl({ VERTEX_LOCATION: 'us-central1' }, 'p', catalogue[0]), 'https://aiplatform.googleapis.com/v1/projects/p/locations/global/endpoints/openapi/responses');
+    assert.equal(vertexHealth({ VERTEX_MODELS: 'meta/muse-ember-1.0=Muse Ember|responses' }, { configured: true, project: 'p' }).models[0].family, 'openai');
+  });
+  it('takes the chat-completions request the app sends to /ai/vertex/openai, as the Responses API wants it', () => {
+    const { entry, body } = checkVertex('openai', { model: 'meta/muse-ember-1.0', max_tokens: 2000, reasoning_effort: 'high', messages: [{ role: 'system', content: 'Be brief' }, { role: 'user', content: [{ type: 'text', text: 'Hi' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }] }, { role: 'assistant', content: 'Hello' }, { role: 'user', content: 'More' }] }, catalogue);
+    assert.equal(entry.family, 'responses');
+    assert.equal(body.model, 'muse-ember-1.0');
+    assert.equal(body.instructions, 'Be brief');
+    assert.equal(body.store, false);
+    assert.equal(body.max_output_tokens, 2000);
+    assert.deepEqual(body.reasoning, { effort: 'high', summary: 'auto' });
+    assert.deepEqual(body.input[0], { role: 'user', content: [{ type: 'input_text', text: 'Hi' }, { type: 'input_image', image_url: 'data:image/png;base64,AAAA' }] });
+    assert.deepEqual(body.input[1], { role: 'assistant', content: [{ type: 'output_text', text: 'Hello' }] });
+    assert.equal(body.messages, undefined);
+  });
+  it('turns the Responses stream into chat-completions chunks, with the usage last', async () => {
+    const events = [
+      { type: 'response.created', response: { id: 'r1' } },
+      { type: 'response.reasoning_summary_text.delta', delta: 'thinking…' },
+      { type: 'response.output_text.delta', delta: 'Hi' },
+      { type: 'response.output_text.delta', delta: ' there' },
+      { type: 'response.completed', response: { usage: { input_tokens: 20, output_tokens: 5, input_tokens_details: { cached_tokens: 8 } } } },
+    ];
+    const sse = events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join('');
+    const source = new Response(sse).body;
+    const { readable, usage } = responsesToChat(source);
+    const out = await new Response(readable).text();
+    const chunks = out.split('\n\n').filter(Boolean).map((line) => line.replace(/^data: /, ''));
+    assert.equal(chunks.at(-1), '[DONE]');
+    const parsed = chunks.slice(0, -1).map((text) => JSON.parse(text));
+    assert.equal(parsed[0].choices[0].delta.reasoning_content, 'thinking…');
+    assert.equal(parsed[1].choices[0].delta.content, 'Hi');
+    assert.equal(parsed[2].choices[0].delta.content, ' there');
+    assert.equal(parsed[3].choices[0].finish_reason, 'stop');
+    assert.deepEqual(parsed[3].usage, { prompt_tokens: 20, completion_tokens: 5, prompt_cache_hit_tokens: 8 });
+    assert.deepEqual(await usage, { prompt_tokens: 20, completion_tokens: 5, prompt_cache_hit_tokens: 8 });
   });
 });
 
