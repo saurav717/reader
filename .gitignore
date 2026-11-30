@@ -20,3 +20,8 @@ src/**/*.js
 
 # Video footage and its fonts (scripts/video/)
 .video
+
+/demo-profile/
+/demo-video/
+docs/submission/client_secret.json
+docs/submission/youtube-token.json
