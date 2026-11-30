@@ -249,8 +249,8 @@ function responsesItem(turn) {
 
 /**
  * A chat-completions request as the app sent it, as the Responses API takes
- * it: the system turn as `instructions`, the rest as `input`, the bare model
- * id, and the effort the app asked for where it named one. The app's tools
+ * it: the system turn as `instructions`, the rest as `input`, the model by its
+ * full `publisher/model` id, and the effort the app asked for where it named one. The app's tools
  * are left out: the Responses API declares them another way, and Ask AI's
  * Web button is not offered on these models.
  */
@@ -264,7 +264,8 @@ function checkResponsesBody(input, entry) {
   if (!items.some((item) => item.role === 'user')) throw new VertexRefused(400, 'there is no question in that request');
   const effort = RESPONSES_EFFORTS.has(input.reasoning_effort) ? input.reasoning_effort : input.thinking?.type === 'disabled' ? 'minimal' : 'medium';
   return {
-    model: entry.model,
+    // The card says the bare id; the endpoint answers "expected <publisher>/<model>" to that, so the full id goes.
+    model: entry.id,
     stream: true,
     store: false,
     ...(instructions ? { instructions } : {}),
