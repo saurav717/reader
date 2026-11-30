@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { languageCode, t } from '../lib/language';
 import { useStore } from '../lib/store';
 import { FINISHED_AT, statusOf } from '../lib/status';
 import { relativeDay } from '../lib/libraryLook';
@@ -47,9 +48,15 @@ function isTyping(target: EventTarget | null): boolean {
 
 function greeting(now: Date, name?: string): string {
   const hour = now.getHours();
-  const part = hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const part = t(hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening');
   const first = name?.trim().split(/\s+/)[0];
-  return first ? `${part}, ${first}` : part;
+  if (!first) return part;
+  // Japanese and Korean put the name first, with its honorific; Chinese puts it first too.
+  const code = languageCode();
+  if (code === 'ja') return `${first}さん、${part}`;
+  if (code === 'ko') return `${first}님, ${part}`;
+  if (code === 'zh') return `${first}，${part}`;
+  return `${part}, ${first}`;
 }
 
 /**
@@ -156,7 +163,7 @@ export default function Home({ returnTo, returnFromThisVisit, onOpenPaper, onOpe
             <button type="button" className="home-back" onClick={() => onOpenPaper(returnTo.id)} title={`${returnTo.title} — G goes between Home and this paper`}>
               <OpenBookIcon size={17} />
               <span className="home-back-text">
-                <small>{returnFromThisVisit ? 'Back to reading' : 'Continue reading'}</small>
+                <small>{t(returnFromThisVisit ? 'Back to reading' : 'Continue reading')}</small>
                 <b>{clip(returnTo.title, 44)}</b>
               </span>
               <kbd>G</kbd>

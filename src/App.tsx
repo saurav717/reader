@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { t } from './lib/language';
 import type { PointerEvent as ReactPointerEvent, ReactNode, SetStateAction } from 'react';
 import { flushSync } from 'react-dom';
 import { useStore } from './lib/store';
@@ -1419,25 +1420,25 @@ export default function App() {
     </button>
   );
   const navPanels: NavPanel[] = [
-    { key: 'library', label: 'Library', title: 'Your collections, beside the page', icon: <LibraryIcon size={17} />, on: libraryOpen && !onOwnPage && !onUsage, onClick: toggleLibrary, side: 'left' },
-    { key: 'discover', label: 'Discover', title: 'Search the indexes, beside the page', icon: <SearchIcon size={17} />, on: dockPane === 'discover' && !onOwnPage && !onUsage, onClick: toggleDiscover, side: 'right' },
-    { key: 'notes', label: 'Notes', title: 'Highlights and notes, beside the page (H, or ⌘⇧\\)', icon: <HighlighterIcon size={17} />, on: notesShown && !onOwnPage && !onUsage, onClick: toggleNotesPanel, side: 'right' },
-    { key: 'ask', label: 'Ask AI', title: 'Ask AI, in a window over the page (⌘\\)', icon: <SparkleIcon size={17} />, on: assistantOpen, onClick: () => setAssistantOpen(!assistantOpen), side: 'float' },
+    { key: 'library', label: t('Library'), title: 'Your collections, beside the page', icon: <LibraryIcon size={17} />, on: libraryOpen && !onOwnPage && !onUsage, onClick: toggleLibrary, side: 'left' },
+    { key: 'discover', label: t('Discover'), title: 'Search the indexes, beside the page', icon: <SearchIcon size={17} />, on: dockPane === 'discover' && !onOwnPage && !onUsage, onClick: toggleDiscover, side: 'right' },
+    { key: 'notes', label: t('Notes'), title: 'Highlights and notes, beside the page (H, or ⌘⇧\\)', icon: <HighlighterIcon size={17} />, on: notesShown && !onOwnPage && !onUsage, onClick: toggleNotesPanel, side: 'right' },
+    { key: 'ask', label: t('Ask AI'), title: 'Ask AI, in a window over the page (⌘\\)', icon: <SparkleIcon size={17} />, on: assistantOpen, onClick: () => setAssistantOpen(!assistantOpen), side: 'float' },
   ];
   const navModel: NavModel = {
     onBrand: goHome,
     brandActive: view.kind === 'home' && !onUsage && !showWelcome,
     pages: [
-      { key: 'home', label: 'Home', title: 'Home — G goes between Home and the paper you are reading', icon: <HomeIcon size={19} />, active: view.kind === 'home' && !onUsage && !showWelcome, onClick: goHome },
+      { key: 'home', label: t('Home'), title: 'Home — G goes between Home and the paper you are reading', icon: <HomeIcon size={19} />, active: view.kind === 'home' && !onUsage && !showWelcome, onClick: goHome },
       ...(returnPaper && !showWelcome
-        ? [{ key: 'reading', label: 'Reading', title: readingReturn ? `${returnPaper.title} — G goes Home` : `Back to ${returnPaper.title} — G`, icon: <OpenBookIcon size={19} />, active: readingReturn, aside: 'G', onClick: () => !readingReturn && openPaper(returnPaper.id) }]
+        ? [{ key: 'reading', label: t('Reading'), title: readingReturn ? `${returnPaper.title} — G goes Home` : `Back to ${returnPaper.title} — G`, icon: <OpenBookIcon size={19} />, active: readingReturn, aside: 'G', onClick: () => !readingReturn && openPaper(returnPaper.id) }]
         : []),
-      { key: 'library', label: 'Library', title: 'The Library: your papers and collections', icon: <LibraryIcon size={19} />, active: onLibraryPage, aside: String(papers.length), onClick: goLibrary },
-      { key: 'projects', label: 'Projects', title: 'Every project, side by side', icon: <GridIcon size={19} />, active: view.kind === 'projects' && !onUsage, onClick: () => (setUsageOpen(false), setView({ kind: 'projects' })) },
-      { key: 'playground', label: 'Code', title: 'Playground — code of your own, on Colab, your PC or a GPU elsewhere (P)', icon: <CodeIcon size={19} />, active: onPlayground, badge: shows.dock ? <RailRunBadge onOpen={goToPlayground} /> : undefined, onClick: () => (setUsageOpen(false), setView({ kind: 'playground' })) },
-      { key: 'learn', label: 'Learn', title: 'Learn — a topic of your own, mapped as pages written one at a time; everything you have set out to learn (L)', icon: <SparkleIcon size={19} />, active: onLearn, onClick: () => (setUsageOpen(false), setView({ kind: 'learn' })) },
-      ...(usesGoogle ? [{ key: 'calendar', label: 'Calendar', title: 'Calendar — your meetings, by day, week or month', icon: <CalendarIcon size={19} />, active: onCalendar, onClick: () => (setUsageOpen(false), setView({ kind: 'calendar' })) }] : []),
-      ...(isOwner ? [{ key: 'usage', label: 'Usage', title: 'Usage — who has signed in, and what they used on your accounts', icon: <ChartIcon size={19} />, active: onUsage, onClick: () => setUsageOpen(!usageOpen) }] : []),
+      { key: 'library', label: t('Library'), title: 'The Library: your papers and collections', icon: <LibraryIcon size={19} />, active: onLibraryPage, aside: String(papers.length), onClick: goLibrary },
+      { key: 'projects', label: t('Projects'), title: 'Every project, side by side', icon: <GridIcon size={19} />, active: view.kind === 'projects' && !onUsage, onClick: () => (setUsageOpen(false), setView({ kind: 'projects' })) },
+      { key: 'playground', label: t('Code'), title: 'Playground — code of your own, on Colab, your PC or a GPU elsewhere (P)', icon: <CodeIcon size={19} />, active: onPlayground, badge: shows.dock ? <RailRunBadge onOpen={goToPlayground} /> : undefined, onClick: () => (setUsageOpen(false), setView({ kind: 'playground' })) },
+      { key: 'learn', label: t('Learn'), title: 'Learn — a topic of your own, mapped as pages written one at a time; everything you have set out to learn (L)', icon: <SparkleIcon size={19} />, active: onLearn, onClick: () => (setUsageOpen(false), setView({ kind: 'learn' })) },
+      ...(usesGoogle ? [{ key: 'calendar', label: t('Calendar'), title: 'Calendar — your meetings, by day, week or month', icon: <CalendarIcon size={19} />, active: onCalendar, onClick: () => (setUsageOpen(false), setView({ kind: 'calendar' })) }] : []),
+      ...(isOwner ? [{ key: 'usage', label: t('Usage'), title: 'Usage — who has signed in, and what they used on your accounts', icon: <ChartIcon size={19} />, active: onUsage, onClick: () => setUsageOpen(!usageOpen) }] : []),
     ],
     projects: showWelcome
       ? []

@@ -6,9 +6,13 @@
  * spell-checkers and screen readers follow. English, the default, adds no
  * instruction at all, so a prompt is what it always was.
  *
- * The chrome of the app itself — its buttons and labels — is in English
- * still; this is the language of what the models write.
+ * The app's own chrome follows it where it has been translated — `t()`
+ * below, a dictionary of the labels on the rail, the top bar, Home, Settings,
+ * Explain's tabs and the search boxes, in each language offered — and stays in English
+ * where it has not. A change reloads the page, so every label re-renders.
  */
+
+import { DICTIONARIES } from './translations';
 
 export interface Language {
   code: string;
@@ -59,7 +63,24 @@ export function setLanguage(next: string): void {
   }
   mark();
   listeners.forEach((listener) => listener());
+  // The chrome is read at render; the simplest way to re-render all of it is to start the page again.
+  if (typeof location !== 'undefined' && typeof document !== 'undefined') location.reload();
 }
+
+/**
+ * The app's chrome in the chosen language, where a translation exists: an
+ * English label in, the label in the language out, or the English one when
+ * the dictionary has no entry (or the language is English). `{x}` in a label
+ * is a slot filled by the caller.
+ */
+export function t(text: string, slots: Record<string, string> = {}): string {
+  const table = DICTIONARY[code];
+  let out = (table && table[text]) || text;
+  for (const [key, value] of Object.entries(slots)) out = out.split(`{${key}}`).join(value);
+  return out;
+}
+
+const DICTIONARY = DICTIONARIES;
 
 export function subscribeLanguage(listener: () => void): () => void {
   listeners.add(listener);

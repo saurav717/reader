@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useStore } from '../lib/store';
-import { LANGUAGES, languageCode, setLanguage, subscribeLanguage } from '../lib/language';
+import { LANGUAGES, languageCode, setLanguage, subscribeLanguage, t } from '../lib/language';
 import { zoomLink } from '../lib/calendar';
 import { inDesktopApp, recorderBridge } from '../lib/recorder';
 import { useNotetaker } from '../lib/notetaker';
@@ -1071,7 +1071,7 @@ export default function Settings({ onClose, at }: { onClose: () => void; at?: Se
   const languageNow = useSyncExternalStore(subscribeLanguage, languageCode);
   const appearanceTab = (
     <>
-      <Card title="Language" note="The language the models answer in — Ask AI, Explain, Implementation, Learn, the notebook's bar and the citation lookup. The paper is read as it is written; the app's own buttons and labels stay in English for now.">
+      <Card title={t('Language')} note="The language the site speaks: everything the models write — Ask AI, Explain, Implementation, Learn, the notebook's bar, the citation lookup — and the app's own labels where they have been translated, the rest in English until they are. The paper is read as it is written. The page reloads when this changes.">
         <select value={languageNow} onChange={(event) => setLanguage(event.target.value)} aria-label="Language the models answer in" style={{ maxWidth: 260 }}>
           {LANGUAGES.map((entry) => (
             <option key={entry.code} value={entry.code}>
@@ -1542,8 +1542,8 @@ export default function Settings({ onClose, at }: { onClose: () => void; at?: Se
             setFind('');
           }
         }}
-        placeholder="Find a setting"
-        aria-label="Find a setting"
+        placeholder={t('Find a setting')}
+        aria-label={t('Find a setting')}
       />
     </label>
   );
@@ -1564,7 +1564,7 @@ export default function Settings({ onClose, at }: { onClose: () => void; at?: Se
       onClick={() => setTab(item.id)}
     >
       <span className="settings-tab-icon">{item.icon}</span>
-      <span className="settings-tab-label">{item.label}</span>
+      <span className="settings-tab-label">{t(item.label)}</span>
       {attention[item.id] ? <span className="settings-dot" title={attention[item.id]} aria-label={attention[item.id]} /> : null}
     </button>
   );
@@ -1604,7 +1604,7 @@ export default function Settings({ onClose, at }: { onClose: () => void; at?: Se
         <div className="scrim" onClick={onClose} role="presentation" />
         <div className="sheet settings-page is-top" role="dialog" aria-modal="true" aria-label="Settings">
           <header className="settings-top">
-            <h2>Settings</h2>
+            <h2>{t('Settings')}</h2>
             {findBox}
             {layoutSwitch}
             {closeButton('')}
@@ -1616,7 +1616,7 @@ export default function Settings({ onClose, at }: { onClose: () => void; at?: Se
                 const flagged = TABS.some((item) => item.group === group && attention[item.id]);
                 return (
                   <button key={group} type="button" aria-pressed={current.group === group} className={current.group === group ? 'is-on' : ''} onClick={() => first && setTab(first.id)}>
-                    {group}
+                    {t(group)}
                     {flagged ? <span className="settings-dot" aria-label="Something here needs attention" /> : null}
                   </button>
                 );
@@ -1629,8 +1629,8 @@ export default function Settings({ onClose, at }: { onClose: () => void; at?: Se
           </nav>
           <div className="settings-main">
             <div className="settings-intro">
-              <h3>{current.label}</h3>
-              <p>{current.blurb}</p>
+              <h3>{t(current.label)}</h3>
+              <p>{t(current.blurb)}</p>
             </div>
             {panel}
           </div>
@@ -1645,7 +1645,7 @@ export default function Settings({ onClose, at }: { onClose: () => void; at?: Se
       <div className="sheet settings-page" role="dialog" aria-modal="true" aria-label="Settings">
         <aside className="settings-nav">
           <div className="settings-nav-head">
-            <h2>Settings</h2>
+            <h2>{t('Settings')}</h2>
             {closeButton('settings-close-narrow')}
           </div>
 
@@ -1684,16 +1684,16 @@ export default function Settings({ onClose, at }: { onClose: () => void; at?: Se
           </nav>
 
           <p className="settings-nav-foot">
-            <StackIcon size={13} /> Saved as you change it
+            <StackIcon size={13} /> {t('Saved as you change it')}
           </p>
         </aside>
 
         <div className="settings-main">
           <header className="settings-head">
             <div>
-              <div className="eyebrow">{current.group}</div>
-              <h3>{current.label}</h3>
-              <p>{current.blurb}</p>
+              <div className="eyebrow">{t(current.group)}</div>
+              <h3>{t(current.label)}</h3>
+              <p>{t(current.blurb)}</p>
             </div>
             <Armillary size={52} className="settings-mark" />
             {layoutSwitch}

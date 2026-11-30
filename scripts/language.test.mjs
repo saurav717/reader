@@ -27,6 +27,22 @@ describe('the language the models answer in', () => {
     assert.match(blocks[1].text, /code and identifiers, equations/);
     lang.setLanguage('en');
   });
+  it('has every label in every language offered, with the same slots', async () => {
+    const { DICTIONARIES } = await load('src/lib/translations.ts');
+    const codes = lang.LANGUAGES.map((entry) => entry.code).filter((code) => code !== 'en');
+    assert.deepEqual(Object.keys(DICTIONARIES).sort(), codes.sort());
+    const keys = Object.keys(DICTIONARIES.ja);
+    for (const code of codes) {
+      assert.deepEqual(Object.keys(DICTIONARIES[code]), keys, code);
+      for (const key of keys) {
+        assert.ok(DICTIONARIES[code][key], `${code}: ${key}`);
+        for (const slot of key.match(/\{\w+\}/g) || []) assert.ok(DICTIONARIES[code][key].includes(slot), `${code}: ${key} keeps ${slot}`);
+      }
+    }
+    lang.setLanguage('fr');
+    assert.equal(lang.t('Ask {model}…', { model: 'Gemini' }), 'Demandez à Gemini…');
+    lang.setLanguage('en');
+  });
   it('ignores a language it does not offer', () => {
     lang.setLanguage('xx');
     assert.equal(lang.languageCode(), 'en');

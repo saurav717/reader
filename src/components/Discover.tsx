@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { t } from '../lib/language';
 import { useStore } from '../lib/store';
 import {
   arxivIdFromQuery,
@@ -667,7 +668,7 @@ export default function Discover({ onClose, onOpen, ask, here, focus, embedded }
             ref={queryInput}
             type="search"
             value={query}
-            placeholder={'Title, topic, a person, an arXiv id or a PDF link'}
+            placeholder={t('Title, topic, a person, an arXiv id or a PDF link')}
             onChange={(event) => setQuery(event.target.value)}
           />
           {busy ? <span className="spinner" aria-label="Searching" /> : null}
