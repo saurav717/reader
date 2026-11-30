@@ -1,71 +1,179 @@
 {
  "name": "contest",
  "crossfade": 0.25,
- "fit": { "slack": 0.5, "maxSpeed": 1.6 },
- "voice": { "name": "piper-lessac", "instructions": "A calm, clear narrator for a 90-second product demo.", "gap": 0.3 },
+ "fit": {
+  "slack": 0.4,
+  "maxSpeed": 1.7
+ },
+ "voice": {
+  "name": "piper-lessac",
+  "instructions": "A calm, clear narrator for a 90-second product demo.",
+  "gap": 0.25
+ },
  "shots": [
   {
    "name": "hook",
-   "card": { "scene": "scene-01.jpg", "focus": [0.9, 0.5], "lines": ["論文を読む。", "そして、*動かす*。"], "sub": "Koios", "subColor": "#d8b46a" },
-   "vo": "Reading a paper is three jobs: find it, understand it, run it. Koios puts all three in one window, with Gemini.",
+   "card": {
+    "scene": "scene-01.jpg",
+    "focus": [
+     0.9,
+     0.5
+    ],
+    "lines": [
+     "論文を読む。",
+     "そして、*動かす*。"
+    ],
+    "sub": "Koios",
+    "subColor": "#d8b46a"
+   },
+   "vo": "Reading a paper is three jobs: find it, understand it, run it. Koios puts them in one window, with Gemini.",
    "voAt": 0.3,
-   "after": 0.4
+   "after": 0.3
   },
   {
    "name": "find",
    "take": "showcase",
    "caption": "arXiv、OpenAlex、Semantic Scholar、Google Scholar を*一度に*検索。",
-   "clips": [{ "from": "scene:find", "to": "scene:open+2.5" }],
-   "vo": "One search across arXiv, OpenAlex, Semantic Scholar and Google Scholar, and the copy you can open is a click away."
-  },
-  {
-   "name": "read",
-   "take": "showcase",
-   "caption": "PDF のまま、または読みやすく。保存先は自分の *Google Drive*。",
-   "clips": [{ "from": "scene:modes+0.5", "to": "scene:modes+6" }],
-   "vo": "Read it as typeset or reflowed. What you keep goes to your own Google Drive."
+   "clips": [
+    {
+     "from": "scene:find",
+     "to": "scene:open+2"
+    }
+   ],
+   "vo": "One search across arXiv, OpenAlex, Semantic Scholar and Google Scholar, saved to your own Google Drive."
   },
   {
    "name": "ask",
    "take": "showcase",
    "caption": "*Gemini* が、論文の該当箇所を指して答える。",
-   "clips": [{ "from": "scene:ask+2.5", "to": "scene:ask+12" }],
-   "vo": "Ask Gemini anything about the page. Every answer points at the exact passage in the paper."
+   "clips": [
+    {
+     "from": "scene:ask+3",
+     "to": "scene:ask+11"
+    }
+   ],
+   "vo": "Ask Gemini anything. Every answer points at the exact passage in the paper."
   },
   {
    "name": "models",
    "take": "askai",
    "caption": "*Gemini 3.1 Pro*。Google Cloud の Gemini 4、DeepSeek、Muse も。",
-   "clips": [{ "from": "models", "to": "models+5" }],
-   "vo": "It runs on Gemini 3.1 Pro, with Gemini 4, DeepSeek and Muse a click away, all through Google Cloud."
+   "clips": [
+    {
+     "from": "models+0.5",
+     "to": "models+5"
+    }
+   ],
+   "vo": "It runs on Gemini 3.1 Pro, with Gemini 4, DeepSeek and Muse a click away through Google Cloud."
   },
   {
    "name": "explain",
    "take": "showcase",
    "caption": "*E* を押すと、Gemini が論文全体を授業に書き直す。",
-   "clips": [{ "from": "scene:explain+8", "to": "scene:implement" }],
-   "vo": "Press E, and Gemini rewrites the whole paper as a lesson: the intuition first, figures it draws itself, and code with the output it expects."
-  },
-  {
-   "name": "implement",
-   "take": "showcase",
-   "caption": "手元のマシンで再現する*計画*まで。",
-   "clips": [{ "from": "scene:implement+1", "to": "scene:colab" }],
-   "vo": "Then it plans how to reproduce the paper on the machine you actually have."
+   "clips": [
+    {
+     "from": "scene:explain+8.5",
+     "to": "scene:implement"
+    }
+   ],
+   "vo": "Press E, and Gemini rewrites the whole paper as a lesson, with figures and runnable code."
   },
   {
    "name": "colab",
    "take": "showcase",
-   "caption": "自分の *Colab* で実行し、Gemini の予測と照合。",
-   "clips": [{ "from": "scene:colab+6", "to": "scene:colab+16" }],
-   "vo": "The notebook runs in your own Colab, and every cell is checked against what Gemini expected."
+   "caption": "実装計画から、自分の *Colab* で動くノートブックへ。",
+   "clips": [
+    {
+     "from": "scene:implement+1",
+     "to": "scene:implement+3.5"
+    },
+    {
+     "from": "scene:colab+7",
+     "to": "scene:colab+14"
+    }
+   ],
+   "vo": "It plans the implementation, writes the notebook, and runs it in your own Colab, checking each cell against what Gemini expected."
+  },
+  {
+   "name": "project",
+   "take": "projects",
+   "caption": "論文を*プロジェクト*に。論文、文献、コードを一か所に。",
+   "clips": [
+    {
+     "from": "board",
+     "to": "board+3"
+    },
+    {
+     "from": "papers",
+     "to": "papers+4"
+    }
+   ],
+   "vo": "Group papers into a project: the papers by role, the bibliography, and the code, together."
+  },
+  {
+   "name": "write",
+   "take": "projects",
+   "caption": "LaTeX で執筆。コンパイルは *Google Cloud Run* で。",
+   "clips": [
+    {
+     "from": "write",
+     "to": "write+3"
+    },
+    {
+     "from": "compile",
+     "to": "compile+4"
+    }
+   ],
+   "vo": "Write the paper in LaTeX right here. It compiles on Google Cloud Run, and the PDF comes back in seconds."
+  },
+  {
+   "name": "together",
+   "take": "projects",
+   "caption": "共同研究者と*一緒に*。引用は書きながら。",
+   "clips": [
+    {
+     "from": "presence",
+     "to": "presence+3.5"
+    },
+    {
+     "from": "cite+1",
+     "to": "cite+5"
+    }
+   ],
+   "vo": "Work with your co-authors in the same project, and cite from the bibliography as you write."
+  },
+  {
+   "name": "calendar",
+   "take": "projects",
+   "caption": "読書の計画は、自分の *Google カレンダー* に。",
+   "clips": [
+    {
+     "from": "calendar+0.5",
+     "to": "calendar+4.5"
+    }
+   ],
+   "vo": "And your reading plan sits in your own Google Calendar."
   },
   {
    "name": "end",
-   "card": { "scene": "scene-03.jpg", "focus": [0.85, 0.5], "mark": true, "lines": ["読む。理解する。", "*再現する*。"], "size": 84, "sub": "koios.dev", "subColor": "#d8b46a" },
-   "vo": "Koios. Read the paper. Understand it. Reproduce it.",
-   "voAt": 0.6,
-   "after": 1.4,
+   "card": {
+    "scene": "scene-03.jpg",
+    "focus": [
+     0.85,
+     0.5
+    ],
+    "mark": true,
+    "lines": [
+     "読む。理解する。",
+     "*再現する*。"
+    ],
+    "size": 84,
+    "sub": "koios.dev",
+    "subColor": "#d8b46a"
+   },
+   "vo": "Koios. Read the paper. Understand it. Reproduce it. Write the next one.",
+   "voAt": 0.5,
+   "after": 1.2,
    "length": 4
   }
  ]
