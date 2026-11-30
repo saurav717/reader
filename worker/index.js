@@ -34,8 +34,8 @@ import { addressTag, invitationMail, mailConfigured, sendMail, tryItMail } from 
 import { contributionsAsked, readContributions } from '../server/contributionReader.js';
 import { PROFILE_MODEL } from '../server/profileReader.js';
 import { aiCounts } from './usage.js';
-import { checkRequest, GeminiRefused, MAX_REQUEST_BYTES, relayGemini, tokensOf as geminiTokens } from '../server/geminiRelay.js';
-import { aiForEveryone, aiKey, aiKeys, AiRefused, checkAi, KEY_NAMES, relayAi, relayedUsage } from '../server/aiRelay.js';
+import { checkRequest, GeminiRefused, MAX_REQUEST_BYTES, relayGemini, tokensOf as geminiTokens, usageIn as geminiUsageIn } from '../server/geminiRelay.js';
+import { aiForEveryone, aiKey, aiKeys, AiRefused, anthropicTokens, checkAi, deepseekTokens, KEY_NAMES, relayAi, relayedUsage, usageIn } from '../server/aiRelay.js';
 import { fetchPicture, readPage, searchImages, searchWeb, webAvailable, WebRefused } from '../server/webSearch.js';
 import { handleColab, isColabPath, readSocketTicket } from '../server/colab.js';
 import { bridgeSocket } from './colabSocket.js';
@@ -43,7 +43,8 @@ import { cloudRunPlan, handleLatex, isLatexPath, latexAvailable, latexCompiler, 
 import { handleGithub, isGithubPath } from './github.js';
 import { googleDesktopConfigured, handleGoogleDesktop, isGoogleDesktopPath } from './googleDesktop.js';
 import { readBalance } from './deepseekBalance.js';
-import { gcloudAction, gcloudConfigured, gcloudOverview } from './gcloud.js';
+import { accessToken, gcloudAction, gcloudConfigured, gcloudOverview, projectOf } from './gcloud.js';
+import { checkVertex, relayVertex, vertexCatalogue, vertexHealth, VertexRefused } from '../server/vertexRelay.js';
 import { cloudflareOverview } from './cloudflare.js';
 import { mailOverview, unblockAddress } from './mailUsage.js';
 import { FRESH_MS as TAVILY_FRESH_MS, readTavilyUsage } from './tavilyUsage.js';
@@ -277,6 +278,8 @@ async function snapshotTavily(env, { minAge = 0 } = {}) {
 
 /** The routes that ask a model on this Worker's own key, and whose. */
 const AI_ROUTES = { '/ai/anthropic': 'anthropic', '/ai/deepseek': 'deepseek', '/ai/gemini': 'gemini' };
+/** Google Cloud's Vertex AI, by the family of API the model speaks (server/vertexRelay.js). */
+const VERTEX_ROUTES = { '/ai/vertex/gemini': 'gemini', '/ai/vertex/anthropic': 'anthropic', '/ai/vertex/openai': 'openai' };
 const AI_NAMES = { anthropic: 'Claude', deepseek: 'DeepSeek', gemini: 'Gemini' };
 
 /** The refusal, worded for whether there is a token to give at all. */
@@ -372,7 +375,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/api(?=\/|$)/, '') || '/';
-    if (request.method !== 'GET' && !path.startsWith('/access/') && !path.startsWith('/scholar/captcha') && !path.startsWith('/browse/') && path !== '/auth/google' && path !== '/account' && !path.startsWith('/devices/') && !path.startsWith('/kernels/') && !path.startsWith('/rooms') && path !== '/zoom/meetings' && path !== '/notes/upload' && path !== '/invite' && !path.startsWith('/invites') && path !== '/usage/ai' && path !== '/usage/gcloud/service' && !path.startsWith('/usage/mail/') && path !== '/site/look' && path !== '/site/agent-jobs' && path !== '/site/deepseek' && !path.startsWith('/agent-jobs/') && !isMovesPath(path) && !AI_ROUTES[path] && !isColabPath(path) && !isLatexPath(path) && !isGithubPath(path) && !isGoogleDesktopPath(path)) {
+    if (request.method !== 'GET' && !path.startsWith('/access/') && !path.startsWith('/scholar/captcha') && !path.startsWith('/browse/') && path !== '/auth/google' && path !== '/account' && !path.startsWith('/devices/') && !path.startsWith('/kernels/') && !path.startsWith('/rooms') && path !== '/zoom/meetings' && path !== '/notes/upload' && path !== '/invite' && !path.startsWith('/invites') && path !== '/usage/ai' && path !== '/usage/gcloud/service' && !path.startsWith('/usage/mail/') && path !== '/site/look' && path !== '/site/agent-jobs' && path !== '/site/deepseek' && !path.startsWith('/agent-jobs/') && !isMovesPath(path) && !AI_ROUTES[path] && !VERTEX_ROUTES[path] && !isColabPath(path) && !isLatexPath(path) && !isGithubPath(path) && !isGoogleDesktopPath(path)) {
       return json({ error: 'method not allowed' }, 405, headers);
     }
 
@@ -381,7 +384,7 @@ export default {
         // DeepSeek only while the owner's switch is on (worker/deepseekSwitch.js): off, the site holds no key for it as far as the app is concerned.
         const deepseek = await deepseekEnabled(env);
         return json(
-          { ok: true, access: false, auth: Boolean(String(env.READER_TOKEN || '').trim()), google: Boolean(String(env.READER_TOKEN || '').trim() && env.GOOGLE_CLIENT_ID), googleClientId: String(env.GOOGLE_CLIENT_ID || ''), captcha: captchaSiteKey(env), browse: browse.availability(env).available, gemini: Boolean(aiKey(env, 'gemini')), ai: { ...aiKeys(env), deepseek: deepseek && aiKeys(env).deepseek }, deepseek, web: webAvailable(webKeys), colab: true, latex: latexAvailable(env), latexOn: latexCompiler(env), zoom: zoomConfigured(env), googleDesktop: googleDesktopConfigured(env), notes: recallConfigured(env) ? { recall: recallApiUrl(env) } : false, scholar: servicesLabel({ serply: serplyKey, serpapi: serpKey }, env.SCHOLAR_FIRST), mail: mailConfigured(env) },
+          { ok: true, access: false, auth: Boolean(String(env.READER_TOKEN || '').trim()), google: Boolean(String(env.READER_TOKEN || '').trim() && env.GOOGLE_CLIENT_ID), googleClientId: String(env.GOOGLE_CLIENT_ID || ''), captcha: captchaSiteKey(env), browse: browse.availability(env).available, gemini: Boolean(aiKey(env, 'gemini')), ai: { ...aiKeys(env), deepseek: deepseek && aiKeys(env).deepseek }, deepseek, vertex: vertexHealth(env, { configured: gcloudConfigured(env), project: projectOf(env) }), web: webAvailable(webKeys), colab: true, latex: latexAvailable(env), latexOn: latexCompiler(env), zoom: zoomConfigured(env), googleDesktop: googleDesktopConfigured(env), notes: recallConfigured(env) ? { recall: recallApiUrl(env) } : false, scholar: servicesLabel({ serply: serplyKey, serpapi: serpKey }, env.SCHOLAR_FIRST), mail: mailConfigured(env) },
           200,
           headers,
         );
@@ -993,6 +996,64 @@ export default {
         return new Response(response.body, {
           status: response.status,
           headers: { ...headers, 'Content-Type': response.headers.get('Content-Type') || 'application/json', 'Cache-Control': 'no-store' },
+        });
+      }
+
+      // Google Cloud's Vertex AI Model Garden — Claude, and the open models
+      // Google hosts as a service — asked as the owner's service account
+      // (GCP_SERVICE_ACCOUNT_KEY), in the owner's project, so nothing of the
+      // reader's leaves Google's cloud: server/vertexRelay.js. The same door
+      // as the AI routes above: POST, from this app, by someone signed in, the
+      // owner alone unless AI_FOR is "everyone". The tokens go on the tally
+      // under the model's own maker.
+      if (VERTEX_ROUTES[path]) {
+        const family = VERTEX_ROUTES[path];
+        if (request.method !== 'POST') return json({ error: 'POST' }, 405, headers);
+        if (!ALLOWED_ORIGINS.includes(origin)) return json({ error: 'not from this app' }, 403, headers);
+        const who = await authorized(request, env);
+        if (!who) return needsToken(env, headers);
+        const project = projectOf(env);
+        if (!gcloudConfigured(env) || !project) return json({ error: 'this proxy has no Google Cloud service account: npx wrangler secret put GCP_SERVICE_ACCOUNT_KEY (and GCP_PROJECT if the key’s project is not the one), then redeploy', setup: true }, 501, headers);
+        if (!who.owner && !aiForEveryone(env, 'vertex')) {
+          return json({ error: 'Vertex AI on this proxy is for its owner; ask the owner to set AI_FOR to everyone', owners: true }, 403, headers);
+        }
+        if (await personOverLimit(env, who)) {
+          return json({ error: 'too many questions at once; try again in a minute' }, 429, { ...headers, 'Retry-After': '60' });
+        }
+        if (Number(request.headers.get('Content-Length') || 0) > MAX_REQUEST_BYTES) return json({ error: 'that request is too large' }, 413, headers);
+        const body = await request.json().catch(() => null);
+        let checked;
+        try {
+          checked = checkVertex(family, body, vertexCatalogue(env));
+        } catch (error) {
+          if (error instanceof VertexRefused) return json({ error: error.message }, error.status, headers);
+          throw error;
+        }
+        let token;
+        try {
+          token = await accessToken(env);
+        } catch (error) {
+          return json({ error: error.message }, 502, headers);
+        }
+        const relayed = await relayVertex(checked, { token, project, env }, { usageIn, geminiUsageIn });
+        const counted = relayed.usage.then((used) => {
+          if (!used) return;
+          const { entry } = checked;
+          // Gemini's tokens count as Gemini's, Claude's as Claude's; an open model's as DeepSeek's where it is one. Another publisher's are not priced here.
+          const counts =
+            entry.family === 'gemini'
+              ? aiCounts({ provider: 'gemini', model: entry.model, ...geminiTokens(used) })
+              : entry.family === 'anthropic'
+                ? aiCounts({ provider: 'claude', model: entry.model, ...anthropicTokens(used) })
+                : entry.publisher === 'deepseek-ai'
+                  ? aiCounts({ provider: 'deepseek', model: entry.model, ...deepseekTokens(used) })
+                  : null;
+          if (counts) tally(env, ctx, who, counts);
+        });
+        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(counted);
+        return new Response(relayed.response.body, {
+          status: relayed.response.status,
+          headers: { ...headers, 'Content-Type': relayed.response.headers.get('Content-Type') || 'application/json', 'Cache-Control': 'no-store' },
         });
       }
 

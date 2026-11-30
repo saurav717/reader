@@ -106,7 +106,8 @@ async function fetchToken(key, fetcher) {
   return { token: answer.access_token, until: Date.now() + (Number(answer.expires_in) || 3600) * 1000 - 60_000 };
 }
 
-async function accessToken(env, fetcher) {
+/** The service account's access token for Google's APIs, kept until shortly before it runs out. */
+export async function accessToken(env, fetcher = fetch) {
   const key = serviceAccount(env);
   if (!key) throw new Error('no GCP_SERVICE_ACCOUNT_KEY on the Worker');
   const held = tokens.get(key.client_email);

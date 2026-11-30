@@ -4,7 +4,7 @@ import { typesetFigureMath } from '../lib/figureMath';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Screen } from '../lib/assistant';
-import { ASSISTANT_NAME, geminiNote, getState, looksLikeKey, MODELS, modelSpec, offeredModels, PROVIDERS, saveKey, setAskModel, setExplainModel, subscribe } from '../lib/assistant';
+import { ASSISTANT_NAME, geminiNote, getState, looksLikeKey, allModels, modelSpec, offeredModels, PROVIDERS, saveKey, setAskModel, setExplainModel, subscribe } from '../lib/assistant';
 import ModelChip from './ModelChip';
 import type { Block, Section } from '../lib/explain';
 import {
@@ -352,7 +352,7 @@ function CodeCell({ block, index, onAsk, asker, writer }: { block: Extract<Block
         <CellRunOutput run={run} expected={block.output} asker={asker} writer={writer} onAsk={onAsk ? (request) => onAsk(request, block.code.slice(0, 1500)) : undefined} onForget={() => forgetRun(key)} />
       ) : block.output !== undefined ? (
         <div className="cell-output">
-          <div className="cell-output-label">Expected output · written by Claude, not run yet</div>
+          <div className="cell-output-label">Expected output · written by {writer ?? 'the model'}, not run yet</div>
           <CopyBlock code={block.output} label="Copy output" />
         </div>
       ) : null}
@@ -1539,7 +1539,7 @@ export default function Explain({ paperId, title, authors, published, screen, on
 
   const year = published?.slice(0, 4);
   const byline = [authors.slice(0, 3).join(', ') + (authors.length > 3 ? ' et al.' : ''), year].filter(Boolean).join(' · ');
-  const writtenWith = MODELS.find((m) => m.id === explanation?.model)?.label ?? explanation?.model;
+  const writtenWith = allModels().find((m) => m.id === explanation?.model)?.label ?? explanation?.model;
 
   return (
     <div
@@ -1716,7 +1716,7 @@ export default function Explain({ paperId, title, authors, published, screen, on
                 !explanation?.content
                   ? `Ask questions or request changes here, once the ${implementing ? 'plan' : 'explanation'} is written`
                   : !assistant.keys[modelSpec(askModel).provider]
-                    ? `${MODELS.find((m) => m.id === askModel)?.label ?? asker} needs its key in Settings — or pick another model here`
+                    ? `${allModels().find((m) => m.id === askModel)?.label ?? asker} needs its key in Settings — or pick another model here`
                     : scope.section || scope.quote
                       ? 'Ask about this, or say how to change it…'
                       : implementing

@@ -102,7 +102,7 @@ function ModelOptions({ keys }: { keys: Record<string, boolean> }) {
   return (
     <>
       {PROVIDER_IDS.filter((id) => !providerOff(id)).map((id) => (
-        <optgroup key={id} label={`${PROVIDERS[id].company}${keys[id] ? '' : PROVIDERS[id].viaProxy ? ' — not on your proxy yet' : ' — no key yet, the site’s or yours'}`}>
+        <optgroup key={id} label={`${PROVIDERS[id].company}${keys[id] ? '' : PROVIDERS[id].viaProxy ? ' — not on your proxy yet' : PROVIDERS[id].ownKeyOnly ? ' — on a key of your own; add it under Keys' : ' — no key yet, the site’s or yours'}`}>
           {offeredModels().filter((m) => m.provider === id).map((m) => (
             <option key={m.id} value={m.id}>
               {m.label} — {m.note}
@@ -1276,7 +1276,7 @@ export default function Settings({ onClose, at }: { onClose: () => void; at?: Se
 
       <Card
         title="Keys"
-        note={`${providerOff('deepseek') ? 'Claude and Gemini run' : 'Claude, DeepSeek and Gemini run'} on the site’s own keys by default — held by your paper proxy (${providerOff('deepseek') ? 'ANTHROPIC_KEY, GEMINI_KEY' : 'ANTHROPIC_KEY, DEEPSEEK_KEY, GEMINI_KEY'}), which never reach this page. To spend your own account instead, press “Use my own key” on ${providerOff('deepseek') ? 'Claude: your key is kept in this browser only and sent straight to api.anthropic.com' : 'Claude or DeepSeek: your key is kept in this browser only and sent straight to api.anthropic.com or api.deepseek.com'}. Forget it to go back to the site’s.`}
+        note={`The site runs on Google’s models: Gemini on its own key (GEMINI_KEY), and — where the proxy’s owner has a Google Cloud project — Claude and the open models Google hosts on Vertex AI, asked as the owner’s service account. Both live on your paper proxy and never reach this page, so there is nothing to paste for them. Claude${providerOff('deepseek') ? '' : ' and DeepSeek'} ${providerOff('deepseek') ? 'is' : 'are'} yours to add: press “Use my own key”, and the key is kept in this browser only and sent straight to ${providerOff('deepseek') ? 'api.anthropic.com' : 'api.anthropic.com or api.deepseek.com'}, never to the site. Forget it and the pickers go back to Gemini.`}
       >
         {PROVIDER_IDS.filter((provider) => !providerOff(provider)).map((provider) => (
           <KeyRow key={provider} provider={provider} />

@@ -184,6 +184,26 @@ RECALL_API_URL = "https://us-west-2.recall.ai"
 # (GEMINI_FOR, the setting before this one, is still read for Gemini when
 # AI_FOR is unset.)
 AI_FOR = "everyone"
+# Google Cloud's Vertex AI Model Garden beside Gemini — Anthropic's Claude,
+# and the open models Google hosts as a service (DeepSeek, Llama, Qwen, …) —
+# asked as the owner's service account, GCP_SERVICE_ACCOUNT_KEY above, in
+# GCP_PROJECT (or the key's own project), so nothing of the reader's leaves
+# Google's cloud (server/vertexRelay.js; the account needs roles/aiplatform.user,
+# and the Vertex AI API on). Which models, as `publisher/model[=Label]` the
+# way the Model Garden names them, comma-separated; unset, the current Claude
+# Opus and Sonnet. A publisher of `google` offers Gemini's other models,
+# beyond the three on the Gemini API key. Gemini and Claude are asked at the
+# global endpoint, as are the open models as a service; VERTEX_GEMINI_LOCATION,
+# VERTEX_ANTHROPIC_LOCATION and VERTEX_LOCATION name a region instead, where a
+# model is served there and the project's quota allows. A model behind
+# Vertex's OpenAI Responses API rather than chat completions — Meta's Muse
+# family — is marked `|responses` after its label. AI_FOR above says who may ask.
+# Claude's three are enabled on the project but its Vertex quota for Anthropic's models is still zero
+# (a quota increase is filed); add them back once it is granted:
+#   anthropic/claude-opus-5-5=Claude Opus 5.5, anthropic/claude-sonnet-5-5=Claude Sonnet 5.5, anthropic/claude-haiku-5-5=Claude Haiku 5.5
+VERTEX_MODELS = "google/gemini-4-argon=Gemini 4 Argon, google/gemini-4-hydrogen=Gemini 4 Hydrogen, google/gemini-4-neon=Gemini 4 Neon, google/gemini-4-carbon=Gemini 4 Carbon, deepseek-ai/deepseek-v4.1-flash-maas=DeepSeek V4.1 Flash, meta/muse-wonder-1.0=Muse Wonder|responses, meta/muse-ember-1.0=Muse Ember|responses"
+VERTEX_ANTHROPIC_LOCATION = "global"
+VERTEX_LOCATION = "global"
 # The app's Google OAuth client ID — public, it is in the site's JavaScript.
 # A Google sign-in is only taken for a pass when Google says it was made for
 # this client; a sign-in some other site obtained is not one to this app.

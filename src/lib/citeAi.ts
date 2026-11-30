@@ -21,9 +21,9 @@ import { parseBibtex, plain, tidy } from './citeRecord';
 
 /** The providers in the order they are asked, each with the model that does the looking. */
 export const CITE_AI_ORDER = [
-  { provider: 'deepseek', model: 'deepseek-flash', name: 'DeepSeek' },
-  { provider: 'anthropic', model: 'claude-sonnet-5', name: 'Claude' },
   { provider: 'gemini', model: 'gemini-3.8-flash', name: 'Gemini' },
+  { provider: 'anthropic', model: 'claude-sonnet-5', name: 'Claude' },
+  { provider: 'deepseek', model: 'deepseek-flash', name: 'DeepSeek' },
 ] as const;
 
 export type CiteAiProvider = (typeof CITE_AI_ORDER)[number]['provider'];

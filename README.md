@@ -75,7 +75,8 @@ where the conference met, or what was cited — see [Who wrote it, and what it c
 Press **⌘\\** and a chat window floats over the paper — see
 [Ask AI](#ask-ai). Press **E** and the model explains the whole paper, with
 figures, runnable code and what has changed since — see [Explain](#explain).
-Both run on Claude or on DeepSeek, whichever you pick — see
+Both run on Gemini, on the site's own key, or on Claude on a key of your own,
+whichever you pick — see
 [Choosing a model](#choosing-a-model-claude-deepseek-or-gemini).
 Press **P** for the [Playground](#playground), a page for code of your own:
 a notebook or a project, on your Colab, on this PC, or with the files on this
@@ -2754,7 +2755,8 @@ has indexed, which is not always the thing that coined it.
 
 ## Ask AI
 
-(It was called *Ask Claude* until DeepSeek joined Claude behind it.)
+(It was called *Ask Claude* until DeepSeek joined Claude behind it; the site
+now runs on Gemini, and Claude is a key of your own.)
 
 A chat window that floats over whatever you are reading, in the manner of Cluely:
 glass rather than a panel, so the paper stays visible through it, and it reads your
@@ -2796,10 +2798,11 @@ block as it is sent and what it costs, is in `docs/ask-page.pdf`;
 ### Choosing a model: Claude, DeepSeek or Gemini
 
 The picker at the top of the window lists every model, grouped by who runs it:
-**Claude** Opus 5, Sonnet 5 and Haiku 4.5 from Anthropic, **DeepSeek V4.1
+**Gemini** 3.1 Pro, 3.8 Flash and 3.5 Flash-Lite from Google — the site's own
+models, which every picker starts on — then **Claude** Opus 5, Sonnet 5 and
+Haiku 4.5 from Anthropic, on a key of your own only, and **DeepSeek V4.1
 Flash** — twice, thinking first or answering at once — and **DeepSeek V4 Pro**
-from DeepSeek, and **Gemini** 3.1
-Pro, 3.8 Flash and 3.5 Flash-Lite from Google. Explain and Implementation have a
+from DeepSeek. Explain and Implementation have a
 picker of their own, on their start page, so the chat can run on one and the
 long pages on the other. **Settings → AI models** holds both choices and every
 key in one place.
@@ -2820,9 +2823,38 @@ models as served by Google on Vertex AI, under Google Cloud's terms, which rule
 out training. That relay is the planned way to bring DeepSeek back; until it
 exists, DeepSeek is simply off. Claude and Gemini are not affected.
 
-**The site's keys, by default.** All three run on the paper proxy's own keys —
-`ANTHROPIC_KEY`, `DEEPSEEK_KEY` and `GEMINI_KEY` — which never reach the site.
-Set whichever you have:
+**Google Cloud's other models, through Vertex AI.** Beside Gemini, Google
+Cloud's Model Garden serves Anthropic's Claude and open models as a service —
+DeepSeek, Llama, Qwen and others — and the proxy can offer them on the site's
+account too, asked as the owner's service account in the owner's project
+(`server/vertexRelay.js`). Nothing of the reader's leaves Google's cloud, which
+is also what lets DeepSeek be offered here under Google Cloud's terms, which
+rule out training, where DeepSeek's own API is kept off. It takes the
+`GCP_SERVICE_ACCOUNT_KEY` the Usage page's Google Cloud tab already uses
+(with `roles/aiplatform.user` and the Vertex AI API on) and a list of models
+as the Model Garden names them:
+
+```bash
+npx --yes wrangler@4 secret put GCP_SERVICE_ACCOUNT_KEY   # the service account's JSON key
+# wrangler.toml [vars] — publisher/model[=Label], comma-separated; unset, the current Claude Opus and Sonnet
+VERTEX_MODELS = "google/gemini-4-neon=Gemini 4 Neon, anthropic/claude-opus-5-5=Claude Opus 5.5, deepseek-ai/deepseek-v4.1-flash-maas=DeepSeek V4.1 Flash, meta/muse-ember-1.0=Muse Ember|responses"
+# |responses marks a model behind Vertex's OpenAI Responses API (Meta's Muse); the Worker turns its stream into chat chunks
+VERTEX_ANTHROPIC_LOCATION = "global"   # where Claude is asked; or a region that has it and quota, such as us-east5
+VERTEX_LOCATION = "global"             # where the open models are asked; most are global-only
+```
+
+`/health` lists them under `vertex`, the pickers show them as **Google Cloud**
+with the maker beside each, and the app asks `/ai/vertex/anthropic` for a
+Claude (Anthropic's Messages API, read by its SDK) and `/ai/vertex/openai` for
+the rest (the OpenAI-compatible endpoint, read as DeepSeek's stream is).
+
+**Gemini on the site's key; Claude on yours.** Gemini runs on the paper
+proxy's own key, `GEMINI_KEY`, which never reaches the site. Claude is never
+asked on the site's key from the page: its models sit in the pickers marked
+*your key*, and come alive when a reader presses **Use my own key** under
+Settings → AI models — the key stays in that browser and goes straight to
+`api.anthropic.com`. (`ANTHROPIC_KEY` on the proxy is still read for the
+owner's own tooling and for `/ai/anthropic`.) Set whichever you have:
 
 ```bash
 npx --yes wrangler@4 secret put ANTHROPIC_KEY   # the Worker: a key from console.anthropic.com
@@ -3551,8 +3583,9 @@ between three papers and checks that each shows only its own notes.
 
 ## Explain
 
-With a paper open, press **E** (or **Explain** in the top bar) and Claude
-writes the whole paper out as a lesson. It covers the reader the way zen mode
+With a paper open, press **E** (or **Explain** in the top bar) and the model —
+Gemini, unless you have picked a Claude of your own — writes the whole paper
+out as a lesson. It covers the reader the way zen mode
 does, but the text is not centred. The sections are listed down the left, the
 explanation follows them, and each figure, code cell and caveat sits beside
 the paragraph it belongs to.

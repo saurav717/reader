@@ -23,7 +23,7 @@ const ENTRY = `@inproceedings{zhou2022mixture,
 
 describe('the order', () => {
   it('asks DeepSeek, then Claude, then Gemini', () => {
-    assert.deepEqual(ai.CITE_AI_ORDER.map((item) => item.provider), ['deepseek', 'anthropic', 'gemini']);
+    assert.deepEqual(ai.CITE_AI_ORDER.map((item) => item.provider), ['gemini', 'anthropic', 'deepseek']);
   });
 });
 

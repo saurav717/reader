@@ -520,7 +520,7 @@ function TurnView({ turn, index, actions, question, sent }: { turn: Turn; index:
         <span className="chat-avatar">
           <SparkleIcon size={11} />
         </span>
-        {turn.model ? modelSpec(turn.model).label : 'Claude'}
+        {turn.model ? modelSpec(turn.model).label : 'Gemini'}
       </div>
       {turn.steps?.length ? (
         <ul className="chat-steps" aria-label="What the model looked up">
@@ -706,7 +706,7 @@ function KeyCard({ provider }: { provider: Provider }) {
       <div className="chat-card">
         <h3>{info.name} runs on your paper proxy</h3>
         <p>{siteNote(provider, readiness).long}</p>
-        <p className="chat-card-note">Or pick a Claude or DeepSeek model above.</p>
+        <p className="chat-card-note">Or pick a Claude model above, on a key of your own.</p>
       </div>
     );
   }
@@ -1224,7 +1224,7 @@ export default function Assistant({ onClose, screen, reading }: Props) {
             onClick={() => void takeShot()}
             disabled={!s.hasKey || s.live || shooting || !model.vision}
             aria-label="Attach a screenshot of this tab"
-            title={model.vision ? 'Attach a screenshot of this tab — your browser asks first' : `${model.label} reads text only — pick a Claude model to send a screenshot`}
+            title={model.vision ? 'Attach a screenshot of this tab — your browser asks first' : `${model.label} reads text only — pick a Gemini or Claude model to send a screenshot`}
           >
             <CameraIcon size={16} />
           </button>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MODELS, modelSpec, PROVIDERS } from '../lib/assistant';
+import { allModels, modelSpec, PROVIDERS } from '../lib/assistant';
 import { explanationsAtWork, subscribeExplain } from '../lib/explain';
 import type { Explanation } from '../lib/explain';
 import { implementationsAtWork, subscribeImplement } from '../lib/implement';
@@ -71,7 +71,7 @@ function describeJob({ page, entry }: Job, titleOf: (id: string) => string | und
   return {
     label: page === 'implement' ? 'Implementation' : 'Explanation',
     title: titleOf(entry.paperId) ?? 'A paper',
-    model: MODELS.find((m) => m.id === entry.model)?.label ?? writer,
+    model: allModels().find((m) => m.id === entry.model)?.label ?? writer,
     percent: progress === null ? null : Math.round(progress * 100),
     elapsed: clock(Date.now() - (entry.pending?.started ?? entry.created)),
     doing: entry.pending
