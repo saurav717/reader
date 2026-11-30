@@ -19,9 +19,10 @@
  * A publisher of `anthropic` is asked through Vertex's Anthropic endpoint
  * (streamRawPredict, the Messages API with anthropic_version in the body);
  * every other publisher through the OpenAI-compatible chat completions
- * endpoint, with the full `publisher/model` id as the model. VERTEX_LOCATION
- * is the region (us-central1 unless set; `global` for Anthropic's global
- * endpoint). Written against web APIs only, so the Worker imports it.
+ * endpoint, with the full `publisher/model` id as the model. The region is
+ * VERTEX_ANTHROPIC_LOCATION for Claude (global unless set) and VERTEX_LOCATION
+ * for the rest (us-central1 unless set). Written against web APIs only, so
+ * the Worker imports it.
  */
 
 export class VertexRefused extends Error {
@@ -72,15 +73,21 @@ export function vertexCatalogue(env) {
   return models;
 }
 
-/** Where Vertex is asked: the region, and the host that goes with it. */
-export function vertexLocation(env) {
-  const location = String(env.VERTEX_LOCATION || '').trim() || 'us-central1';
+/**
+ * Where Vertex is asked, and the host that goes with it. Anthropic's models
+ * are served from the `global` endpoint (and a few regions); the open models
+ * from a region, us-central1 for most. So two settings: VERTEX_ANTHROPIC_LOCATION
+ * (global unless set) for Claude, VERTEX_LOCATION (us-central1 unless set)
+ * for the rest.
+ */
+export function vertexLocation(env, family = 'openai') {
+  const location = String((family === 'anthropic' ? env.VERTEX_ANTHROPIC_LOCATION : env.VERTEX_LOCATION) || '').trim() || (family === 'anthropic' ? 'global' : 'us-central1');
   return { location, host: location === 'global' ? 'aiplatform.googleapis.com' : `${location}-aiplatform.googleapis.com` };
 }
 
 /** The URL a request for this model goes to, in this project. */
 export function vertexUrl(env, project, entry) {
-  const { location, host } = vertexLocation(env);
+  const { location, host } = vertexLocation(env, entry.family);
   const base = `https://${host}/v1/projects/${encodeURIComponent(project)}/locations/${location}`;
   return entry.family === 'anthropic' ? `${base}/publishers/anthropic/models/${entry.model}:streamRawPredict` : `${base}/endpoints/openapi/chat/completions`;
 }
@@ -224,5 +231,5 @@ export async function relayVertex({ entry, body }, { token, project, env }, { fe
 /** What /health says: whether Vertex can be asked (a service account and a project), where, and which models. */
 export function vertexHealth(env, { configured, project }) {
   const models = vertexCatalogue(env).map(({ id, label, family }) => ({ id, label, family }));
-  return { ready: Boolean(configured && project && models.length), location: vertexLocation(env).location, models };
+  return { ready: Boolean(configured && project && models.length), location: vertexLocation(env).location, anthropicLocation: vertexLocation(env, 'anthropic').location, models };
 }

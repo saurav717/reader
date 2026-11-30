@@ -191,9 +191,11 @@ AI_FOR = "everyone"
 # Google's cloud (server/vertexRelay.js; the account needs roles/aiplatform.user,
 # and the Vertex AI API on). Which models, as `publisher/model[=Label]` the
 # way the Model Garden names them, comma-separated; unset, the current Claude
-# Opus and Sonnet. The region is VERTEX_LOCATION (us-central1 unless set;
-# "global" for Anthropic's global endpoint). AI_FOR above says who may ask.
+# Opus and Sonnet. Claude is asked at VERTEX_ANTHROPIC_LOCATION ("global"
+# unless set), the open models in the region VERTEX_LOCATION (us-central1
+# unless set). AI_FOR above says who may ask.
 # VERTEX_MODELS = "anthropic/claude-opus-5-5=Claude Opus 5.5, anthropic/claude-sonnet-5-5=Claude Sonnet 5.5, deepseek-ai/deepseek-v4.1-flash-maas=DeepSeek V4.1 Flash"
+# VERTEX_ANTHROPIC_LOCATION = "global"
 # VERTEX_LOCATION = "us-central1"
 # The app's Google OAuth client ID — public, it is in the site's JavaScript.
 # A Google sign-in is only taken for a pass when Google says it was made for

@@ -2838,7 +2838,8 @@ as the Model Garden names them:
 npx --yes wrangler@4 secret put GCP_SERVICE_ACCOUNT_KEY   # the service account's JSON key
 # wrangler.toml [vars] — publisher/model[=Label], comma-separated; unset, the current Claude Opus and Sonnet
 VERTEX_MODELS = "anthropic/claude-opus-5-5=Claude Opus 5.5, deepseek-ai/deepseek-v4.1-flash-maas=DeepSeek V4.1 Flash"
-VERTEX_LOCATION = "us-central1"   # or "global" for Anthropic's global endpoint
+VERTEX_ANTHROPIC_LOCATION = "global"   # where Claude is asked; or a region that has it, such as us-east5
+VERTEX_LOCATION = "us-central1"        # where the open models are asked
 ```
 
 `/health` lists them under `vertex`, the pickers show them as **Google Cloud**

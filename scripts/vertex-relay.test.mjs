@@ -38,12 +38,15 @@ describe('the catalogue', () => {
 
 describe('where each model is asked', () => {
   const [claude, deepseek] = vertexCatalogue(ENV);
-  it('is the region’s host, or the global one', () => {
+  it('is the region’s host for the open models and the global one for Claude, unless set otherwise', () => {
     assert.deepEqual(vertexLocation({}), { location: 'us-central1', host: 'us-central1-aiplatform.googleapis.com' });
+    assert.deepEqual(vertexLocation({}, 'anthropic'), { location: 'global', host: 'aiplatform.googleapis.com' });
     assert.deepEqual(vertexLocation({ VERTEX_LOCATION: 'global' }), { location: 'global', host: 'aiplatform.googleapis.com' });
+    assert.deepEqual(vertexLocation({ VERTEX_ANTHROPIC_LOCATION: 'us-east5' }, 'anthropic'), { location: 'us-east5', host: 'us-east5-aiplatform.googleapis.com' });
   });
   it('is Anthropic’s streamRawPredict for Claude and the OpenAI-compatible endpoint for the rest', () => {
-    assert.equal(vertexUrl({}, 'my-project', claude), 'https://us-central1-aiplatform.googleapis.com/v1/projects/my-project/locations/us-central1/publishers/anthropic/models/claude-opus-5-5:streamRawPredict');
+    assert.equal(vertexUrl({}, 'my-project', claude), 'https://aiplatform.googleapis.com/v1/projects/my-project/locations/global/publishers/anthropic/models/claude-opus-5-5:streamRawPredict');
+    assert.equal(vertexUrl({ VERTEX_ANTHROPIC_LOCATION: 'us-east5' }, 'my-project', claude), 'https://us-east5-aiplatform.googleapis.com/v1/projects/my-project/locations/us-east5/publishers/anthropic/models/claude-opus-5-5:streamRawPredict');
     assert.equal(vertexUrl({ VERTEX_LOCATION: 'europe-west1' }, 'my-project', deepseek), 'https://europe-west1-aiplatform.googleapis.com/v1/projects/my-project/locations/europe-west1/endpoints/openapi/chat/completions');
   });
 });
@@ -89,7 +92,7 @@ describe('the relay', () => {
     const checked = checkVertex('anthropic', { model: 'claude-opus-5-5', messages: [{ role: 'user', content: 'Hi' }] }, catalogue);
     const { response, usage } = await relayVertex(checked, { token: 'tok', project: 'p', env: {} }, { fetchImpl, usageIn });
     assert.equal(asked.init.headers.Authorization, 'Bearer tok');
-    assert.ok(asked.url.endsWith('/publishers/anthropic/models/claude-opus-5-5:streamRawPredict'));
+    assert.equal(asked.url, 'https://aiplatform.googleapis.com/v1/projects/p/locations/global/publishers/anthropic/models/claude-opus-5-5:streamRawPredict');
     assert.equal(JSON.parse(asked.init.body).anthropic_version, 'vertex-2023-10-16');
     assert.equal(await response.text(), sse);
     assert.deepEqual(await usage, { input_tokens: 12, output_tokens: 7 });
