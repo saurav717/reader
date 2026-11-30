@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useStore } from '../lib/store';
-import { LANGUAGES, languageCode, setLanguage, subscribeLanguage, t } from '../lib/language';
+import { AUTO, browserLanguage, LANGUAGES, languageChoice, setLanguage, subscribeLanguage, t } from '../lib/language';
 import { zoomLink } from '../lib/calendar';
 import { inDesktopApp, recorderBridge } from '../lib/recorder';
 import { useNotetaker } from '../lib/notetaker';
@@ -1068,11 +1068,13 @@ export default function Settings({ onClose, at }: { onClose: () => void; at?: Se
   // What the operating system prefers now, for the Light/Dark pair; and whether the site wears the Koios look at all.
   const systemDark = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   const koiosOffered = typeof document === 'undefined' || document.documentElement.dataset.look !== 'classic';
-  const languageNow = useSyncExternalStore(subscribeLanguage, languageCode);
+  const languageNow = useSyncExternalStore(subscribeLanguage, languageChoice);
+  const browserName = LANGUAGES.find((entry) => entry.code === browserLanguage())?.name ?? 'English';
   const appearanceTab = (
     <>
-      <Card title={t('Language')} note="The language the site speaks: everything the models write — Ask AI, Explain, Implementation, Learn, the notebook's bar, the citation lookup — and the app's own labels where they have been translated, the rest in English until they are. The paper is read as it is written. The page reloads when this changes.">
-        <select value={languageNow} onChange={(event) => setLanguage(event.target.value)} aria-label="Language the models answer in" style={{ maxWidth: 260 }}>
+      <Card title={t('Language')} note="The language the site speaks: everything the models write — Ask AI, Explain, Implementation, Learn, the notebook's bar, the citation lookup — and the app's own labels where they have been translated, the rest in English until they are. It follows your browser's language unless you pick one here. The paper is read as it is written. The page reloads when this changes.">
+        <select value={languageNow} onChange={(event) => setLanguage(event.target.value)} aria-label="Language the site speaks" style={{ maxWidth: 300 }}>
+          <option value={AUTO}>{`Follow the browser — ${browserName}`}</option>
           {LANGUAGES.map((entry) => (
             <option key={entry.code} value={entry.code}>
               {entry.name}

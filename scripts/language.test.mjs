@@ -11,7 +11,8 @@ const lang = await load('src/lib/language.ts');
 after(cleanup);
 
 describe('the language the models answer in', () => {
-  it('is English until chosen, which adds nothing to a prompt', () => {
+  it('follows the browser, which here asks for nothing, so is English until chosen — which adds nothing to a prompt', () => {
+    assert.equal(lang.languageChoice(), 'auto');
     assert.equal(lang.languageCode(), 'en');
     assert.equal(lang.languageInstruction(), '');
     const system = [{ type: 'text', text: 'Be brief' }];
@@ -46,5 +47,14 @@ describe('the language the models answer in', () => {
   it('ignores a language it does not offer', () => {
     lang.setLanguage('xx');
     assert.equal(lang.languageCode(), 'en');
+  });
+  it('reads the browser’s language by its language part, where the site offers it', () => {
+    globalThis.navigator = { languages: ['ja-JP', 'en-US'], language: 'ja-JP' };
+    assert.equal(lang.browserLanguage(), 'ja');
+    globalThis.navigator = { languages: ['pt-BR'], language: 'pt-BR' };
+    assert.equal(lang.browserLanguage(), 'pt');
+    globalThis.navigator = { languages: ['sv-SE'], language: 'sv-SE' };
+    assert.equal(lang.browserLanguage(), 'en');
+    delete globalThis.navigator;
   });
 });
