@@ -320,7 +320,7 @@ export interface ProxyHealth {
    */
   deepseek: boolean;
   /** Google Cloud's Vertex AI Model Garden through it (server/vertexRelay.js): whether it can ask, and which models it offers. */
-  vertex?: { ready: boolean; models: { id: string; label: string; family: 'anthropic' | 'openai' }[] };
+  vertex?: { ready: boolean; models: { id: string; label: string; family: 'gemini' | 'anthropic' | 'openai' }[] };
   /** Whether it has a web search key, for Ask AI's Web button. */
   web: boolean;
   /** The Google OAuth client ID it checks sign-ins against (public, as client IDs are): the one this site signs in, and reaches Drive and Colab, with. */
@@ -359,7 +359,7 @@ export function proxyHealth(): Promise<ProxyHealth | null> {
                     ready: body.vertex.ready === true,
                     models: (Array.isArray(body.vertex.models) ? body.vertex.models : [])
                       .filter((m: { id?: unknown; label?: unknown; family?: unknown }) => typeof m?.id === 'string' && /^[\w.-]+\/[\w.:@-]+$/.test(m.id))
-                      .map((m: { id: string; label?: unknown; family?: unknown }) => ({ id: m.id, label: typeof m.label === 'string' && m.label ? m.label : m.id, family: m.family === 'anthropic' ? ('anthropic' as const) : ('openai' as const) })),
+                      .map((m: { id: string; label?: unknown; family?: unknown }) => ({ id: m.id, label: typeof m.label === 'string' && m.label ? m.label : m.id, family: m.family === 'gemini' ? ('gemini' as const) : m.family === 'anthropic' ? ('anthropic' as const) : ('openai' as const) })),
                   }
                 : undefined,
               web: Boolean(body.web),

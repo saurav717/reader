@@ -153,7 +153,7 @@ export interface ModelSpec {
   /** Gemini: how hard to think, at most — a low effort asks for less. */
   thinking?: 'low' | 'medium' | 'high';
   /** Vertex AI: which API the model speaks there — Anthropic's Messages API, or the OpenAI-compatible one the open models take. */
-  family?: 'anthropic' | 'openai';
+  family?: 'gemini' | 'anthropic' | 'openai';
 }
 
 /** Models offered in the pickers, grouped by provider in this order. */
@@ -183,17 +183,18 @@ let vertexModels: ModelSpec[] = [];
 const VERTEX_PREFIX = 'vertex/';
 /** Every model a picker may show: the built-in list, then whatever the proxy offers from Vertex AI. */
 export const allModels = (): readonly ModelSpec[] => (vertexModels.length ? [...MODELS, ...vertexModels] : MODELS);
-export const setVertexModels = (offered: { id: string; label: string; family: 'anthropic' | 'openai' }[]) => {
+export const setVertexModels = (offered: { id: string; label: string; family: 'gemini' | 'anthropic' | 'openai' }[]) => {
   vertexModels = offered.map(({ id, label, family }) => ({
     id: VERTEX_PREFIX + id,
-    apiModel: id,
+    apiModel: family === 'gemini' ? id.split('/')[1] : id,
     provider: 'vertex' as const,
     label,
-    note: `${family === 'anthropic' ? 'Anthropic' : id.split('/')[0]} · on Google Cloud`,
-    // Claude on Vertex thinks adaptively as it does anywhere; an open model answers as its API has it.
+    note: `${family === 'gemini' ? 'Google' : family === 'anthropic' ? 'Anthropic' : id.split('/')[0]} · on Google Cloud`,
+    // Claude on Vertex thinks adaptively as it does anywhere; Gemini at its level; an open model answers as its API has it.
     adaptive: family === 'anthropic',
     vision: true,
     family,
+    ...(family === 'gemini' ? { thinking: 'high' as const, maxOutput: 64000 } : {}),
   }));
 };
 
@@ -1307,10 +1308,12 @@ export async function streamModel(params: {
     });
     return answer;
   }
-  if (spec.provider === 'gemini') {
+  if (spec.provider === 'gemini' || (spec.provider === 'vertex' && spec.family === 'gemini')) {
     const level = spec.thinking ?? 'high';
+    const vertexGemini = spec.provider === 'vertex';
     const answer = new GeminiStream({
-      url: proxyUrl('/ai/gemini'),
+      // Gemini on the site's key; or one of Gemini's other models through Vertex AI, on the owner's project.
+      url: proxyUrl(vertexGemini ? '/ai/vertex/gemini' : '/ai/gemini'),
       headers: apiHeaders(),
       model: spec.apiModel ?? spec.id,
       maxTokens,
@@ -1318,9 +1321,9 @@ export async function streamModel(params: {
       system: params.system.map((block) => block.text).join('\n\n'),
       messages: params.messages as ConstructorParameters<typeof GeminiStream>[0]['messages'],
       // The proxy counts Gemini's tokens itself, as they pass through it.
-    }, viaJob('gemini'));
+    }, vertexGemini ? undefined : viaJob('gemini'));
     answer.finalMessage().catch((error: GeminiError) => {
-      if (error?.fromProxy) siteRefused('gemini', error.reason);
+      if (error?.fromProxy) siteRefused(spec.provider, error.reason);
     });
     return answer;
   }

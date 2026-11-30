@@ -80,6 +80,22 @@ describe('the request', () => {
   });
 });
 
+describe('Gemini’s other models', () => {
+  const catalogue = vertexCatalogue({ VERTEX_MODELS: 'google/gemini-4-flash=Gemini 4 Flash, anthropic/claude-sonnet-5-5' });
+  it('are a family of their own, asked at the global endpoint through generateContent', () => {
+    assert.equal(catalogue[0].family, 'gemini');
+    assert.equal(vertexUrl({}, 'p', catalogue[0]), 'https://aiplatform.googleapis.com/v1/projects/p/locations/global/publishers/google/models/gemini-4-flash:streamGenerateContent?alt=sse');
+    assert.equal(vertexUrl({ VERTEX_GEMINI_LOCATION: 'asia-northeast1' }, 'p', catalogue[0]), 'https://asia-northeast1-aiplatform.googleapis.com/v1/projects/p/locations/asia-northeast1/publishers/google/models/gemini-4-flash:streamGenerateContent?alt=sse');
+  });
+  it('take the request the app builds for Gemini, kept to what Ask AI and Explain use', () => {
+    const { body } = checkVertex('gemini', { model: 'gemini-4-flash', request: { contents: [{ role: 'user', parts: [{ text: 'Hi' }] }], generationConfig: { maxOutputTokens: 100, thinkingConfig: { thinkingLevel: 'low' }, temperature: 1 }, tools: [{ googleSearch: {} }] } }, catalogue);
+    assert.deepEqual(body.contents, [{ role: 'user', parts: [{ text: 'Hi' }] }]);
+    assert.deepEqual(body.generationConfig, { maxOutputTokens: 100, thinkingConfig: { thinkingLevel: 'low', includeThoughts: true } });
+    assert.equal(body.tools, undefined);
+    assert.throws(() => checkVertex('gemini', { model: 'claude-sonnet-5-5', request: { contents: [] } }, catalogue), VertexRefused);
+  });
+});
+
 describe('the relay', () => {
   const catalogue = vertexCatalogue(ENV);
   it('asks as the service account and streams the answer on, counting its tokens', async () => {

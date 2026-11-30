@@ -191,9 +191,11 @@ AI_FOR = "everyone"
 # Google's cloud (server/vertexRelay.js; the account needs roles/aiplatform.user,
 # and the Vertex AI API on). Which models, as `publisher/model[=Label]` the
 # way the Model Garden names them, comma-separated; unset, the current Claude
-# Opus and Sonnet. Claude is asked at VERTEX_ANTHROPIC_LOCATION ("global"
-# unless set), the open models in the region VERTEX_LOCATION (us-central1
-# unless set). AI_FOR above says who may ask.
+# Opus and Sonnet. A publisher of `google` offers Gemini's other models,
+# beyond the three on the Gemini API key. Gemini and Claude are asked at the
+# global endpoint (VERTEX_GEMINI_LOCATION and VERTEX_ANTHROPIC_LOCATION name
+# a region instead), the open models in the region VERTEX_LOCATION
+# (us-central1 unless set). AI_FOR above says who may ask.
 VERTEX_MODELS = "anthropic/claude-opus-5-5=Claude Opus 5.5, anthropic/claude-sonnet-5-5=Claude Sonnet 5.5, anthropic/claude-haiku-5-5=Claude Haiku 5.5, deepseek-ai/deepseek-v4.1-flash-maas=DeepSeek V4.1 Flash"
 VERTEX_ANTHROPIC_LOCATION = "global"
 VERTEX_LOCATION = "us-central1"

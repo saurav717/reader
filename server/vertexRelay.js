@@ -16,10 +16,13 @@
  *     anthropic/claude-opus-5-5=Claude Opus 5.5, anthropic/claude-sonnet-5-5,
  *     deepseek-ai/deepseek-v4.1-flash-maas=DeepSeek V4.1 Flash
  *
- * A publisher of `anthropic` is asked through Vertex's Anthropic endpoint
- * (streamRawPredict, the Messages API with anthropic_version in the body);
- * every other publisher through the OpenAI-compatible chat completions
- * endpoint, with the full `publisher/model` id as the model. The region is
+ * A publisher of `google` — Gemini's other models, beyond the three the
+ * Gemini API key serves — is asked through Vertex's own generateContent, the
+ * request the app already builds for Gemini; a publisher of `anthropic`
+ * through Vertex's Anthropic endpoint (streamRawPredict, the Messages API
+ * with anthropic_version in the body); every other publisher through the
+ * OpenAI-compatible chat completions endpoint, with the full
+ * `publisher/model` id as the model. The region is
  * VERTEX_ANTHROPIC_LOCATION for Claude (global unless set) and VERTEX_LOCATION
  * for the rest (us-central1 unless set). Written against web APIs only, so
  * the Worker imports it.
@@ -38,6 +41,8 @@ export const ANTHROPIC_VERTEX_VERSION = 'vertex-2023-10-16';
 const MODEL_ID = /^[a-z0-9][a-z0-9_.-]{0,63}\/[a-z0-9][a-z0-9_.:@-]{0,95}$/i;
 const MAX_TOOLS = 8;
 const EFFORTS = new Set(['low', 'medium', 'high']);
+const GEMINI_LEVELS = new Set(['minimal', 'low', 'medium', 'high']);
+const GEMINI_MAX_OUTPUT = 64000;
 const IMAGE_TYPE = /^image\/(jpeg|png|gif|webp)$/;
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -55,7 +60,7 @@ function labelOf(id) {
 
 /**
  * The models the Worker offers from Vertex: `{ id, publisher, model, label, family }`,
- * family `anthropic` or `openai`, in the order given. Entries that are not an id are dropped.
+ * family `gemini`, `anthropic` or `openai`, in the order given. Entries that are not an id are dropped.
  */
 export function vertexCatalogue(env) {
   const raw = String(env.VERTEX_MODELS ?? '').trim() || DEFAULT_VERTEX_MODELS;
@@ -68,7 +73,7 @@ export function vertexCatalogue(env) {
     seen.add(id);
     const [publisher, model] = id.split('/');
     const label = labelParts.join('=').trim() || labelOf(id);
-    models.push({ id, publisher, model, label, family: publisher === 'anthropic' ? 'anthropic' : 'openai' });
+    models.push({ id, publisher, model, label, family: publisher === 'anthropic' ? 'anthropic' : publisher === 'google' ? 'gemini' : 'openai' });
   }
   return models;
 }
@@ -81,7 +86,9 @@ export function vertexCatalogue(env) {
  * for the rest.
  */
 export function vertexLocation(env, family = 'openai') {
-  const location = String((family === 'anthropic' ? env.VERTEX_ANTHROPIC_LOCATION : env.VERTEX_LOCATION) || '').trim() || (family === 'anthropic' ? 'global' : 'us-central1');
+  // Gemini is served from the global endpoint too, unless VERTEX_GEMINI_LOCATION names a region.
+  const set = family === 'anthropic' ? env.VERTEX_ANTHROPIC_LOCATION : family === 'gemini' ? env.VERTEX_GEMINI_LOCATION : env.VERTEX_LOCATION;
+  const location = String(set || '').trim() || (family === 'openai' ? 'us-central1' : 'global');
   return { location, host: location === 'global' ? 'aiplatform.googleapis.com' : `${location}-aiplatform.googleapis.com` };
 }
 
@@ -89,7 +96,45 @@ export function vertexLocation(env, family = 'openai') {
 export function vertexUrl(env, project, entry) {
   const { location, host } = vertexLocation(env, entry.family);
   const base = `https://${host}/v1/projects/${encodeURIComponent(project)}/locations/${location}`;
+  if (entry.family === 'gemini') return `${base}/publishers/google/models/${entry.model}:streamGenerateContent?alt=sse`;
   return entry.family === 'anthropic' ? `${base}/publishers/anthropic/models/${entry.model}:streamRawPredict` : `${base}/endpoints/openapi/chat/completions`;
+}
+
+// --------------------------------------------------------------- gemini ----
+
+/** One part of a Gemini turn: text, or a picture as inline base64. Anything else is dropped. */
+function geminiPart(value) {
+  if (!isObject(value)) return null;
+  if (typeof value.text === 'string') return value.thought ? { text: value.text, thought: true } : { text: value.text };
+  const inline = value.inlineData;
+  if (isObject(inline) && typeof inline.mimeType === 'string' && /^image\/[\w.+-]+$/.test(inline.mimeType) && typeof inline.data === 'string') {
+    return { inlineData: { mimeType: inline.mimeType, data: inline.data } };
+  }
+  return null;
+}
+
+/** The generateContent request as the app sent it (`{ model, request }`), kept to what Ask AI and Explain use — as server/geminiRelay.js keeps it. */
+function checkGeminiBody(input) {
+  const request = isObject(input.request) ? input.request : {};
+  const contents = list(request.contents)
+    .filter(isObject)
+    .map((turn) => ({ role: turn.role === 'model' ? 'model' : 'user', parts: list(turn.parts).map(geminiPart).filter(Boolean) }))
+    .filter((turn) => turn.parts.length);
+  if (!contents.length) throw new VertexRefused(400, 'there is no question in that request');
+  const system = list(request.systemInstruction?.parts).map(geminiPart).filter((p) => p && p.text !== undefined);
+  const config = isObject(request.generationConfig) ? request.generationConfig : {};
+  const thinking = isObject(config.thinkingConfig) ? config.thinkingConfig : {};
+  return {
+    ...(system.length ? { systemInstruction: { parts: system } } : {}),
+    contents,
+    generationConfig: {
+      maxOutputTokens: Math.max(1, Math.min(GEMINI_MAX_OUTPUT, Math.floor(Number(config.maxOutputTokens) || 8192))),
+      thinkingConfig: {
+        ...(GEMINI_LEVELS.has(thinking.thinkingLevel) ? { thinkingLevel: thinking.thinkingLevel } : {}),
+        includeThoughts: thinking.includeThoughts !== false,
+      },
+    },
+  };
 }
 
 // ------------------------------------------------------------ anthropic ----
@@ -191,7 +236,7 @@ export function checkVertex(family, input, catalogue) {
   const model = String(input.model || '');
   const entry = catalogue.find((item) => item.family === family && (item.id === model || item.model === model));
   if (!entry) throw new VertexRefused(400, `not a model this proxy relays from Vertex AI: ${model || '(none)'}`);
-  return { entry, body: family === 'anthropic' ? checkAnthropicBody(input) : checkOpenAiBody(input, entry) };
+  return { entry, body: family === 'gemini' ? checkGeminiBody(input) : family === 'anthropic' ? checkAnthropicBody(input) : checkOpenAiBody(input, entry) };
 }
 
 /**
@@ -200,7 +245,7 @@ export function checkVertex(family, input, catalogue) {
  * app reads a Claude answer with Anthropic's SDK and an open model's with its
  * OpenAI-compatible reader — and `usage`, settled once the stream is through.
  */
-export async function relayVertex({ entry, body }, { token, project, env }, { fetchImpl = (...args) => fetch(...args), signal, usageIn } = {}) {
+export async function relayVertex({ entry, body }, { token, project, env }, { fetchImpl = (...args) => fetch(...args), signal, usageIn, geminiUsageIn } = {}) {
   const upstream = await fetchImpl(vertexUrl(env, project, entry), {
     method: 'POST',
     signal,
@@ -224,12 +269,19 @@ export async function relayVertex({ entry, body }, { token, project, env }, { fe
   const [toApp, toTally] = upstream.body.tee();
   return {
     response: new Response(toApp, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } }),
-    usage: usageIn ? usageIn(toTally, entry.family === 'anthropic' ? 'anthropic' : 'deepseek').catch(() => null) : Promise.resolve(null),
+    usage:
+      entry.family === 'gemini'
+        ? geminiUsageIn
+          ? geminiUsageIn(toTally).catch(() => null)
+          : Promise.resolve(null)
+        : usageIn
+          ? usageIn(toTally, entry.family === 'anthropic' ? 'anthropic' : 'deepseek').catch(() => null)
+          : Promise.resolve(null),
   };
 }
 
 /** What /health says: whether Vertex can be asked (a service account and a project), where, and which models. */
 export function vertexHealth(env, { configured, project }) {
   const models = vertexCatalogue(env).map(({ id, label, family }) => ({ id, label, family }));
-  return { ready: Boolean(configured && project && models.length), location: vertexLocation(env).location, anthropicLocation: vertexLocation(env, 'anthropic').location, models };
+  return { ready: Boolean(configured && project && models.length), location: vertexLocation(env).location, anthropicLocation: vertexLocation(env, 'anthropic').location, geminiLocation: vertexLocation(env, 'gemini').location, models };
 }

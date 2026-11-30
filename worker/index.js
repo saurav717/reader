@@ -34,7 +34,7 @@ import { addressTag, invitationMail, mailConfigured, sendMail, tryItMail } from 
 import { contributionsAsked, readContributions } from '../server/contributionReader.js';
 import { PROFILE_MODEL } from '../server/profileReader.js';
 import { aiCounts } from './usage.js';
-import { checkRequest, GeminiRefused, MAX_REQUEST_BYTES, relayGemini, tokensOf as geminiTokens } from '../server/geminiRelay.js';
+import { checkRequest, GeminiRefused, MAX_REQUEST_BYTES, relayGemini, tokensOf as geminiTokens, usageIn as geminiUsageIn } from '../server/geminiRelay.js';
 import { aiForEveryone, aiKey, aiKeys, AiRefused, anthropicTokens, checkAi, deepseekTokens, KEY_NAMES, relayAi, relayedUsage, usageIn } from '../server/aiRelay.js';
 import { fetchPicture, readPage, searchImages, searchWeb, webAvailable, WebRefused } from '../server/webSearch.js';
 import { handleColab, isColabPath, readSocketTicket } from '../server/colab.js';
@@ -279,7 +279,7 @@ async function snapshotTavily(env, { minAge = 0 } = {}) {
 /** The routes that ask a model on this Worker's own key, and whose. */
 const AI_ROUTES = { '/ai/anthropic': 'anthropic', '/ai/deepseek': 'deepseek', '/ai/gemini': 'gemini' };
 /** Google Cloud's Vertex AI, by the family of API the model speaks (server/vertexRelay.js). */
-const VERTEX_ROUTES = { '/ai/vertex/anthropic': 'anthropic', '/ai/vertex/openai': 'openai' };
+const VERTEX_ROUTES = { '/ai/vertex/gemini': 'gemini', '/ai/vertex/anthropic': 'anthropic', '/ai/vertex/openai': 'openai' };
 const AI_NAMES = { anthropic: 'Claude', deepseek: 'DeepSeek', gemini: 'Gemini' };
 
 /** The refusal, worded for whether there is a token to give at all. */
@@ -1035,12 +1035,19 @@ export default {
         } catch (error) {
           return json({ error: error.message }, 502, headers);
         }
-        const relayed = await relayVertex(checked, { token, project, env }, { usageIn });
+        const relayed = await relayVertex(checked, { token, project, env }, { usageIn, geminiUsageIn });
         const counted = relayed.usage.then((used) => {
           if (!used) return;
           const { entry } = checked;
-          // Claude's tokens count as Claude's; an open model's as DeepSeek's where it is one. Another publisher's are not priced here.
-          const counts = entry.family === 'anthropic' ? aiCounts({ provider: 'claude', model: entry.model, ...anthropicTokens(used) }) : entry.publisher === 'deepseek-ai' ? aiCounts({ provider: 'deepseek', model: entry.model, ...deepseekTokens(used) }) : null;
+          // Gemini's tokens count as Gemini's, Claude's as Claude's; an open model's as DeepSeek's where it is one. Another publisher's are not priced here.
+          const counts =
+            entry.family === 'gemini'
+              ? aiCounts({ provider: 'gemini', model: entry.model, ...geminiTokens(used) })
+              : entry.family === 'anthropic'
+                ? aiCounts({ provider: 'claude', model: entry.model, ...anthropicTokens(used) })
+                : entry.publisher === 'deepseek-ai'
+                  ? aiCounts({ provider: 'deepseek', model: entry.model, ...deepseekTokens(used) })
+                  : null;
           if (counts) tally(env, ctx, who, counts);
         });
         if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(counted);
