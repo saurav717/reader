@@ -2,7 +2,6 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
 import {
   arxivIdFromQuery,
-  authorSources,
   defaultSources,
   lookupArxiv,
   nameInQuery,
@@ -381,7 +380,8 @@ export default function Discover({ onClose, onOpen, ask, here, focus, embedded }
     clear();
     const name = options.people === false ? null : nameInQuery(trimmed);
     const forced = name !== null && /^author:/i.test(trimmed);
-    const askPeople = name !== null && sources.some((id) => authorSources().some((source) => source.id === id));
+    // Any name is asked about: the free indexes answer for people whatever sources are ticked (sources.ts, searchAuthors).
+    const askPeople = name !== null;
     try {
       // A link is a paper already: arXiv's and Google Books' own are looked up
       // by their id, which brings the title and authors — and, for a book
