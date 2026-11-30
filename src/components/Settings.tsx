@@ -8,6 +8,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useStore } from '../lib/store';
+import { LANGUAGES, languageCode, setLanguage, subscribeLanguage } from '../lib/language';
 import { zoomLink } from '../lib/calendar';
 import { inDesktopApp, recorderBridge } from '../lib/recorder';
 import { useNotetaker } from '../lib/notetaker';
@@ -1067,8 +1068,19 @@ export default function Settings({ onClose, at }: { onClose: () => void; at?: Se
   // What the operating system prefers now, for the Light/Dark pair; and whether the site wears the Koios look at all.
   const systemDark = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   const koiosOffered = typeof document === 'undefined' || document.documentElement.dataset.look !== 'classic';
+  const languageNow = useSyncExternalStore(subscribeLanguage, languageCode);
   const appearanceTab = (
     <>
+      <Card title="Language" note="The language the models answer in — Ask AI, Explain, Implementation, Learn, the notebook's bar and the citation lookup. The paper is read as it is written; the app's own buttons and labels stay in English for now.">
+        <select value={languageNow} onChange={(event) => setLanguage(event.target.value)} aria-label="Language the models answer in" style={{ maxWidth: 260 }}>
+          {LANGUAGES.map((entry) => (
+            <option key={entry.code} value={entry.code}>
+              {entry.name}
+              {entry.code !== 'en' ? ` — ${entry.english}` : ''}
+            </option>
+          ))}
+        </select>
+      </Card>
       <Card title="Theme">
         <div className="theme-pick" role="group" aria-label="Theme">
           <button type="button" className="theme-option" aria-pressed={settings.theme === 'light' || (settings.theme === 'system' && !systemDark)} onClick={() => updateSettings({ theme: 'light', themeChosen: true })}>
