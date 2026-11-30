@@ -100,13 +100,13 @@ describe('a model behind the Responses API (Meta’s Muse)', () => {
   const catalogue = vertexCatalogue({ VERTEX_MODELS: 'meta/muse-ember-1.0=Muse Ember|responses, deepseek-ai/deepseek-v4.1-flash-maas' });
   it('is marked in the catalogue, asked at the global Responses endpoint, and an open model as far as the app knows', () => {
     assert.equal(catalogue[0].family, 'responses');
-    assert.equal(vertexUrl({ VERTEX_LOCATION: 'us-central1' }, 'p', catalogue[0]), 'https://aiplatform.googleapis.com/v1/projects/p/locations/global/endpoints/openapi/responses');
+    assert.equal(vertexUrl({ VERTEX_LOCATION: 'us-central1' }, 'p', catalogue[0]), 'https://aiplatform.googleapis.com/v1/projects/p/locations/global/publishers/meta/v1/responses');
     assert.equal(vertexHealth({ VERTEX_MODELS: 'meta/muse-ember-1.0=Muse Ember|responses' }, { configured: true, project: 'p' }).models[0].family, 'openai');
   });
   it('takes the chat-completions request the app sends to /ai/vertex/openai, as the Responses API wants it', () => {
     const { entry, body } = checkVertex('openai', { model: 'meta/muse-ember-1.0', max_tokens: 2000, reasoning_effort: 'high', messages: [{ role: 'system', content: 'Be brief' }, { role: 'user', content: [{ type: 'text', text: 'Hi' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }] }, { role: 'assistant', content: 'Hello' }, { role: 'user', content: 'More' }] }, catalogue);
     assert.equal(entry.family, 'responses');
-    assert.equal(body.model, 'meta/muse-ember-1.0');
+    assert.equal(body.model, 'muse-ember-1.0');
     assert.equal(body.instructions, 'Be brief');
     assert.equal(body.store, false);
     assert.equal(body.max_output_tokens, 2000);

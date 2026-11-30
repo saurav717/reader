@@ -104,7 +104,8 @@ export function vertexUrl(env, project, entry) {
   const { location, host } = vertexLocation(env, entry.family);
   const base = `https://${host}/v1/projects/${encodeURIComponent(project)}/locations/${location}`;
   if (entry.family === 'gemini') return `${base}/publishers/google/models/${entry.model}:streamGenerateContent?alt=sse`;
-  if (entry.family === 'responses') return `${base}/endpoints/openapi/responses`;
+  // Not the shared OpenAI endpoint: the publisher's own Responses route, with the bare model id in the body.
+  if (entry.family === 'responses') return `${base}/publishers/${entry.publisher}/v1/responses`;
   return entry.family === 'anthropic' ? `${base}/publishers/anthropic/models/${entry.model}:streamRawPredict` : `${base}/endpoints/openapi/chat/completions`;
 }
 
@@ -249,8 +250,8 @@ function responsesItem(turn) {
 
 /**
  * A chat-completions request as the app sent it, as the Responses API takes
- * it: the system turn as `instructions`, the rest as `input`, the model by its
- * full `publisher/model` id, and the effort the app asked for where it named one. The app's tools
+ * it: the system turn as `instructions`, the rest as `input`, the bare model
+ * id, and the effort the app asked for where it named one. The app's tools
  * are left out: the Responses API declares them another way, and Ask AI's
  * Web button is not offered on these models.
  */
@@ -264,8 +265,7 @@ function checkResponsesBody(input, entry) {
   if (!items.some((item) => item.role === 'user')) throw new VertexRefused(400, 'there is no question in that request');
   const effort = RESPONSES_EFFORTS.has(input.reasoning_effort) ? input.reasoning_effort : input.thinking?.type === 'disabled' ? 'minimal' : 'medium';
   return {
-    // The card says the bare id; the endpoint answers "expected <publisher>/<model>" to that, so the full id goes.
-    model: entry.id,
+    model: entry.model,
     stream: true,
     store: false,
     ...(instructions ? { instructions } : {}),
