@@ -710,6 +710,36 @@ export function sortPapers(papers: PaperRef[], order: PaperOrder): PaperRef[] {
   );
 }
 
+/** How a page of search results can be arranged, once it is in hand. */
+export type ResultOrder = 'relevance' | 'cited' | 'newest' | 'oldest' | 'title';
+
+export const resultOrders: { id: ResultOrder; label: string }[] = [
+  { id: 'relevance', label: 'Relevance' },
+  { id: 'cited', label: 'Most cited' },
+  { id: 'newest', label: 'Newest' },
+  { id: 'oldest', label: 'Oldest' },
+  { id: 'title', label: 'Title A–Z' },
+];
+
+/**
+ * Search results in the order chosen for the list: as the sources ranked
+ * them, most cited first, newest or oldest first, or by title. Citations and
+ * dates break each other's ties, and what has no date goes last whichever
+ * way the dates run, so that an undated preprint does not lead the oldest.
+ */
+export function orderResults(results: PaperRef[], order: ResultOrder): PaperRef[] {
+  if (order === 'relevance') return results;
+  if (order === 'cited' || order === 'newest') return sortPapers(results, order);
+  if (order === 'title') return [...results].sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
+  const byCitations = (a: PaperRef, b: PaperRef) => (b.citedBy ?? 0) - (a.citedBy ?? 0);
+  return [...results].sort((a, b) => {
+    const at = publishedAt(a);
+    const bt = publishedAt(b);
+    if (at === NEVER || bt === NEVER) return at === bt ? byCitations(a, b) : at === NEVER ? 1 : -1;
+    return at - bt || byCitations(a, b);
+  });
+}
+
 /**
  * Everything a given person has written, in the order asked for — newest
  * first unless told otherwise. The order is asked of the source, so that the

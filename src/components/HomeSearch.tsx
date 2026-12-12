@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
-import { arxivIdFromQuery, defaultSources, lookupArxiv, openAlexWorks, search, sourceError, sourceList, type SourceError } from '../lib/sources';
+import { arxivIdFromQuery, defaultSources, lookupArxiv, openAlexWorks, orderResults, resultOrders, search, sourceError, sourceList, type ResultOrder, type SourceError } from '../lib/sources';
 import { authorLine } from '../lib/libraryLook';
 import { statusOf } from '../lib/status';
 import type { Collection, Paper, PaperRef, SourceId } from '../types';
@@ -15,6 +15,18 @@ import { Quiet } from './Quiet';
 /** A search result dragged onto a collection carries itself. */
 const REF_MIME = 'application/x-reader-ref';
 const LIMIT = 20;
+/** The order chosen for results is kept, so the next search opens the same way. */
+const ORDER_KEY = 'reader.find.order';
+
+const keptOrder = (): ResultOrder => {
+  try {
+    const kept = localStorage.getItem(ORDER_KEY);
+    if (kept && resultOrders.some((item) => item.id === kept)) return kept as ResultOrder;
+  } catch {
+    // the default, then
+  }
+  return 'relevance';
+};
 
 const norm = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -58,6 +70,7 @@ export function FindPapers({ hero, ask, focusBox = true, saveTo, onSaveTo, onOpe
   const [asked, setAsked] = useState('');
   const [sources, setSources] = useState<SourceId[]>(defaultSources);
   const [results, setResults] = useState<PaperRef[]>([]);
+  const [order, setOrder] = useState<ResultOrder>(keptOrder);
   const [errors, setErrors] = useState<SourceError[]>([]);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState(0);
@@ -248,7 +261,19 @@ export function FindPapers({ hero, ask, focusBox = true, saveTo, onSaveTo, onOpe
     return () => window.clearTimeout(timer);
   }, [added, holdToast]);
 
-  const shown = asked ? results : (suggestions ?? []).map((item) => item.ref);
+  // Results take the order chosen; suggestions keep their own interleaving.
+  const ordered = useMemo(() => orderResults(results, order), [results, order]);
+  const shown = asked ? ordered : (suggestions ?? []).map((item) => item.ref);
+
+  const reorder = (next: ResultOrder) => {
+    setOrder(next);
+    setSelected(0);
+    try {
+      localStorage.setItem(ORDER_KEY, next);
+    } catch {
+      // kept for this visit only
+    }
+  };
   const why = new Map((suggestions ?? []).map((item) => [item.ref.id, item.why]));
 
   // In the list: ↑↓ move, ↵ read, A saves to the chosen collection; with the
@@ -367,9 +392,21 @@ export function FindPapers({ hero, ask, focusBox = true, saveTo, onSaveTo, onOpe
           <div className="find-list-head">
             <span className="home-eyebrow">{asked ? `Results for “${clip(asked, 60)}”` : 'Suggested from what you are reading'}</span>
             {asked ? (
-              <button type="button" className="link-btn" onClick={() => onDiscover(asked)}>
-                People, more pages and Scholar in Discover →
-              </button>
+              <span className="find-list-tools">
+                <label className="find-sort">
+                  <span className="find-label">Sort by</span>
+                  <select value={order} onChange={(event) => reorder(event.target.value as ResultOrder)} aria-label="Order of the results">
+                    {resultOrders.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" className="link-btn" onClick={() => onDiscover(asked)}>
+                  People, more pages and Scholar in Discover →
+                </button>
+              </span>
             ) : null}
           </div>
           {errors.length ? (
