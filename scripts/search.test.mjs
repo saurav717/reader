@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 
 import { cleanup, load } from './bundle.mjs';
 
-const { arxivQuery, arxivIdFromQuery, nameInQuery, nameMatches, papersByAuthor, search, searchAuthors, sortPapers, webUrl } =
+const { arxivQuery, arxivIdFromQuery, nameInQuery, nameMatches, orderResults, papersByAuthor, search, searchAuthors, sortPapers, webUrl } =
   await load('src/lib/sources.ts');
 
 const realFetch = globalThis.fetch;
@@ -370,6 +370,38 @@ describe('the order a person’s papers are in', () => {
       sortPapers(papers, 'cited').map((entry) => entry.title),
       ['old and cited', 'undated', 'new', 'newest'],
     );
+  });
+
+  describe('the order chosen for a list of results', () => {
+    it('leaves relevance as the sources ranked it, without copying', () => {
+      assert.equal(orderResults(papers, 'relevance'), papers);
+    });
+
+    it('puts the most cited first', () => {
+      assert.deepEqual(
+        orderResults(papers, 'cited').map((entry) => entry.title),
+        ['old and cited', 'undated', 'new', 'newest'],
+      );
+    });
+
+    it('runs the dates either way, the undated last both times', () => {
+      assert.deepEqual(
+        orderResults(papers, 'newest').map((entry) => entry.title),
+        ['newest', 'new', 'old and cited', 'undated'],
+      );
+      assert.deepEqual(
+        orderResults(papers, 'oldest').map((entry) => entry.title),
+        ['old and cited', 'new', 'newest', 'undated'],
+      );
+    });
+
+    it('sorts by title without regard to case', () => {
+      const titled = [paper({ title: 'zeta' }), paper({ title: 'Alpha' }), paper({ title: 'beta' })];
+      assert.deepEqual(
+        orderResults(titled, 'title').map((entry) => entry.title),
+        ['Alpha', 'beta', 'zeta'],
+      );
+    });
   });
 
   it('asks OpenAlex for that order, so the pages follow on', async () => {

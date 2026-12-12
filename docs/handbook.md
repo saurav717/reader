@@ -42,6 +42,9 @@ shown, and whether the library and the dock are put away while you are on Home
   already in the library says where it is instead. Click a result, or press
   <kbd>↵</kbd> on it, and it opens as it does in Discover: the abstract, every
   place it can be read — which of them are files — and Save, Read and Source.
+  Above the results, **Sort by** arranges them as the indexes ranked them
+  (relevance), most cited first, newest or oldest first, or by title; the
+  choice is kept for the next search.
   Before anything is asked it
   suggests papers near the one you are reading, and more by its first author,
   from OpenAlex; underneath, the papers in progress as small cards, each a
