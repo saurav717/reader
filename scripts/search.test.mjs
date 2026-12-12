@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 
 import { cleanup, load } from './bundle.mjs';
 
-const { arxivQuery, arxivIdFromQuery, nameInQuery, nameMatches, orderResults, papersByAuthor, search, searchAuthors, sortPapers, webUrl } =
+const { arxivQuery, arxivIdFromQuery, foldPerson, nameInQuery, nameMatches, orderResults, papersByAuthor, search, searchAuthors, sortPapers, webUrl } =
   await load('src/lib/sources.ts');
 
 const realFetch = globalThis.fetch;
@@ -328,6 +328,48 @@ describe('finding a person', () => {
         ['Stefan Banach'],
       );
     });
+  });
+
+  const scholarPerson = () => ({
+    id: 'scholar:abc123',
+    source: 'scholar',
+    name: 'Saurav Chennuri',
+    affiliation: 'Boston University',
+    citedBy: 60,
+    hIndex: 4,
+    scholarUserId: 'abc123',
+    scholarProfileUrl: 'https://scholar.google.com/citations?user=abc123',
+    interests: ['Computer Vision'],
+    verifiedEmail: 'bu.edu',
+  });
+  const openAlexPerson = () => ({ id: 'openalex:A1', source: 'openalex', name: 'Saurav Chennuri', orcid: '0000-0001', worksCount: 3, citedBy: 11, hIndex: 2 });
+
+  it('keeps a Scholar profile’s own counts when another index knows the name', () => {
+    const first = scholarPerson();
+    foldPerson(first, openAlexPerson());
+    assert.equal(first.citedBy, 60);
+    assert.equal(first.hIndex, 4);
+    assert.equal(first.worksCount, undefined);
+    assert.equal(first.orcid, '0000-0001');
+    assert.equal(first.source, 'scholar');
+  });
+
+  it('makes the record Scholar’s when its profile comes second', () => {
+    const first = openAlexPerson();
+    foldPerson(first, scholarPerson());
+    assert.equal(first.source, 'scholar');
+    assert.equal(first.id, 'scholar:abc123');
+    assert.equal(first.citedBy, 60);
+    assert.equal(first.affiliation, 'Boston University');
+    assert.equal(first.orcid, '0000-0001');
+  });
+
+  it('between two indexes, keeps whichever knows more works', () => {
+    const first = openAlexPerson();
+    foldPerson(first, { id: 's2:9', source: 'semanticscholar', name: 'Saurav Chennuri', worksCount: 8, citedBy: 30 });
+    assert.equal(first.worksCount, 8);
+    assert.equal(first.citedBy, 30);
+    assert.equal(first.id, 'openalex:A1');
   });
 
   it('asks the free indexes whatever is ticked, and reports only the ticked ones’ refusals', async () => {

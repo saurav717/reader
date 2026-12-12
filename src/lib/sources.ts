@@ -627,6 +627,28 @@ export function nameMatches(name: string, query: string): boolean {
  */
 const FREE_PEOPLE_SOURCES: SourceId[] = ['openalex', 'semanticscholar'];
 
+/**
+ * Folds a second record of the same name into the first. A Google Scholar
+ * profile is the person's own page, so its counts stand: the other index
+ * fills in only what Scholar leaves blank (an ORCID, a place), and the
+ * record is Scholar's whichever came first. Between two indexes, whichever
+ * knows more works wins; ORCID matches are the same person.
+ */
+export function foldPerson(existing: AuthorRef, author: AuthorRef): void {
+  const scholar = existing.source === 'scholar' ? existing : author.source === 'scholar' ? author : null;
+  if (scholar) {
+    const other = scholar === existing ? author : existing;
+    const kept = { ...scholar };
+    if (!kept.affiliation && other.affiliation) kept.affiliation = other.affiliation;
+    if (!kept.orcid && other.orcid) kept.orcid = other.orcid;
+    Object.assign(existing, kept);
+    return;
+  }
+  if ((author.worksCount || 0) > (existing.worksCount || 0)) {
+    Object.assign(existing, { ...author, id: existing.id, source: existing.source });
+  }
+}
+
 export async function searchAuthors(
   name: string,
   sources: SourceId[],
@@ -669,10 +691,7 @@ export async function searchAuthors(
       const key = `${author.orcid || normalise(author.name)}`;
       const existing = byName.get(key);
       if (existing) {
-        // Keep whichever record knows more; ORCID matches are the same person.
-        if ((author.worksCount || 0) > (existing.worksCount || 0)) {
-          Object.assign(existing, { ...author, id: existing.id, source: existing.source });
-        }
+        foldPerson(existing, author);
         continue;
       }
       byName.set(key, author);
