@@ -280,11 +280,14 @@ const absolute = (href) => (href && href.startsWith('/') ? `${SCHOLAR_HOST}${hre
  * Splits a result list into one fragment per result. Scholar wraps each in
  * `<div class="gs_r gs_or gs_scl" data-cid="…">`; the cid is the id of that
  * *record*, and `data-cluster-id`/the versions link carries the id of the
- * group of copies.
+ * group of copies. The first result on a page sometimes carries one class
+ * more (`gs_fmar`, under a box of profiles or related searches), and it is
+ * the one that matters most, so the wrapper is matched by those three
+ * classes and not by the whole attribute.
  */
 function resultBlocks(html) {
   const out = [];
-  const pattern = /<div class="gs_r gs_or gs_scl"[^>]*>/gi;
+  const pattern = /<div class="gs_r gs_or gs_scl(?: [^"]*)?"[^>]*>/gi;
   let match;
   const starts = [];
   while ((match = pattern.exec(html))) starts.push({ index: match.index, tag: match[0] });
