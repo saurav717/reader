@@ -198,6 +198,27 @@ describe('reading a byline', () => {
     assert.equal(parsed.venue, 'Nature');
   });
 
+  it('keeps a first result that carries an extra class on its wrapper', () => {
+    const page = `<div class="gs_r gs_or gs_scl gs_fmar" data-cid="first"><div class="gs_ri">
+      <h3 class="gs_rt"><a href="https://proceedings.neurips.cc/paper/7181">Attention is all you need</a></h3>
+      <div class="gs_a">A Vaswani, N Shazeer - Advances in neural information processing systems, 2017</div>
+      <div class="gs_fl gs_flb"><a href="/scholar?cites=1">Cited by 150,000</a> <a href="/scholar?cluster=1">All 84 versions</a></div>
+    </div></div>
+    <div class="gs_r gs_or gs_scl" data-cid="second"><div class="gs_ri">
+      <h3 class="gs_rt"><a href="https://x.org/2">Attention is all you need in speech separation</a></h3>
+      <div class="gs_a">C Subakan - ICASSP, 2021</div>
+      <div class="gs_fl gs_flb"><a href="/scholar?cites=2">Cited by 1203</a></div>
+    </div></div>`;
+    const results = parseResults(page);
+    assert.deepEqual(
+      results.map((result) => [result.id, result.title, result.citedBy]),
+      [
+        ['first', 'Attention is all you need', 150000],
+        ['second', 'Attention is all you need in speech separation', 1203],
+      ],
+    );
+  });
+
   it('puts the dash back between the authors element and the venue of the newer markup', () => {
     const [result] = parseResults(`<div class="gs_r gs_or gs_scl" data-cid="abc"><div class="gs_ri">
       <h3 class="gs_rt"><a href="https://link.springer.com/article/1">The utility of lesion classification</a></h3>
