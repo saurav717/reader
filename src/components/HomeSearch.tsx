@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
-import { arxivIdFromQuery, defaultSources, lookupArxiv, openAlexWorks, orderResults, resultOrders, search, sourceError, sourceList, type ResultOrder, type SourceError } from '../lib/sources';
+import { arxivIdFromQuery, defaultSources, lookupArxiv, nameInQuery, openAlexWorks, orderResults, resultOrders, search, searchAuthors, sourceError, sourceList, type ResultOrder, type SourceError } from '../lib/sources';
 import { authorLine } from '../lib/libraryLook';
 import { statusOf } from '../lib/status';
-import type { Collection, Paper, PaperRef, SourceId } from '../types';
+import type { AuthorRef, Collection, Paper, PaperRef, SourceId } from '../types';
 import { progressLabel } from './LibraryBits';
 import { PdfPeek, ReflowPeek, clip, hasPage, sinceLeft, useSpot, whereIn } from './HomeParts';
 import { CheckIcon, ChevronDownIcon, ExternalIcon, PlusIcon, SearchIcon } from './icons';
-import { Locations } from './Discover';
+import { Locations, Profile } from './Discover';
 import { AddToProject } from './Projects';
 import { plainCollections } from '../lib/projects';
 import { Quiet } from './Quiet';
@@ -72,6 +72,9 @@ export function FindPapers({ hero, ask, focusBox = true, saveTo, onSaveTo, onOpe
   const [results, setResults] = useState<PaperRef[]>([]);
   const [order, setOrder] = useState<ResultOrder>(keptOrder);
   const [errors, setErrors] = useState<SourceError[]>([]);
+  /** The people a name could mean, the first shown as a profile above the papers; null while they are asked for. */
+  const [people, setPeople] = useState<AuthorRef[] | null>(null);
+  const [personId, setPersonId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState(0);
   const [picking, setPicking] = useState<string | null>(null);
@@ -119,6 +122,7 @@ export function FindPapers({ hero, ask, focusBox = true, saveTo, onSaveTo, onOpe
         setAsked('');
         setResults([]);
         setErrors([]);
+        setPeople(null);
         return;
       }
       abort.current?.abort();
@@ -129,6 +133,25 @@ export function FindPapers({ hero, ask, focusBox = true, saveTo, onSaveTo, onOpe
       setAsked(trimmed);
       setSelected(0);
       setPicking(null);
+      setPersonId(null);
+      // A query that could be a name asks about people too, as Discover does;
+      // the papers are shown as soon as they are in, since Scholar's profile
+      // search is the slower of the two. Scholar's profile is preferred.
+      const name = nameInQuery(trimmed);
+      setPeople(name ? null : []);
+      const whoAsked = name ? searchAuthors(name, sources, { signal: controller.signal }) : null;
+      if (whoAsked) {
+        void whoAsked.then(
+          (who) => {
+            if (controller.signal.aborted) return;
+            const scholar = who.authors.filter((person) => person.source === 'scholar');
+            setPeople([...scholar, ...who.authors.filter((person) => person.source !== 'scholar')]);
+          },
+          () => {
+            if (!controller.signal.aborted) setPeople([]);
+          },
+        );
+      }
       try {
         const id = arxivIdFromQuery(trimmed);
         if (id) {
@@ -260,6 +283,9 @@ export function FindPapers({ hero, ask, focusBox = true, saveTo, onSaveTo, onOpe
     const timer = window.setTimeout(() => setAdded(null), 7000);
     return () => window.clearTimeout(timer);
   }, [added, holdToast]);
+
+  const person = people?.find((item) => item.id === personId) ?? people?.[0] ?? null;
+  const otherPeople = person ? (people ?? []).filter((item) => item.id !== person.id) : [];
 
   // Results take the order chosen; suggestions keep their own interleaving.
   const ordered = useMemo(() => orderResults(results, order), [results, order]);
@@ -416,6 +442,29 @@ export function FindPapers({ hero, ask, focusBox = true, saveTo, onSaveTo, onOpe
                 Try it in Discover
               </button>
             </p>
+          ) : null}
+          {asked && person ? (
+            <div className="find-person">
+              <Profile author={person} />
+              <div className="find-person-foot">
+                {otherPeople.length ? (
+                  <span className="find-person-others">
+                    <span className="find-label">Could also be</span>
+                    {otherPeople.slice(0, 4).map((item) => (
+                      <button key={item.id} type="button" className="chip" title={item.affiliation} onClick={() => setPersonId(item.id)}>
+                        {item.name}
+                        {item.affiliation ? ` · ${clip(item.affiliation, 28)}` : ''}
+                      </button>
+                    ))}
+                  </span>
+                ) : (
+                  <span />
+                )}
+                <button type="button" className="link-btn" onClick={() => onDiscover(asked)}>
+                  Everything by {person.name.split(' ').slice(-1)[0]} in Discover →
+                </button>
+              </div>
+            </div>
           ) : null}
           {asked && !busy && !results.length && !errors.length ? (
             <Quiet line="Ask another way." compact>

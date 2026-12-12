@@ -192,7 +192,7 @@ const dedupe = (errors: SourceError[]) =>
  * A person, at the top of their page. Not a result to open: it is the heading
  * everything under it belongs to, the way Google Scholar lays out a profile.
  */
-function Profile({ author }: { author: AuthorRef }) {
+export function Profile({ author }: { author: AuthorRef }) {
   return (
     <article className="result person" aria-label={`${author.name}, profile`}>
       <h3>{author.name}</h3>
