@@ -86,6 +86,9 @@ export interface ScholarAuthor {
   verifiedEmail?: string;
   interests: string[];
   citedBy?: number;
+  /** From the profile page, where the proxy read it. */
+  hIndex?: number;
+  worksCount?: number;
 }
 
 export class ScholarError extends Error {
@@ -210,6 +213,8 @@ export async function scholarAuthors(name: string, signal?: AbortSignal): Promis
       name: author.name,
       affiliation: author.affiliation,
       citedBy: author.citedBy,
+      hIndex: author.hIndex,
+      worksCount: author.worksCount,
       scholarUserId: author.userId,
       scholarProfileUrl: author.profileUrl,
       interests: author.interests,
