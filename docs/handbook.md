@@ -45,6 +45,10 @@ shown, and whether the library and the dock are put away while you are on Home
   Above the results, **Sort by** arranges them as the indexes ranked them
   (relevance), most cited first, newest or oldest first, or by title; the
   choice is kept for the next search.
+  A name — "ashish vaswani" — also brings the person: their Google Scholar
+  profile (or OpenAlex's record of them) sits above the results, with the
+  other people it could be as chips, and a link to everything they wrote
+  in Discover.
   Before anything is asked it
   suggests papers near the one you are reading, and more by its first author,
   from OpenAlex; underneath, the papers in progress as small cards, each a

@@ -5019,6 +5019,11 @@ button.brand[aria-current='page'] { box-shadow: 0 0 0 2px var(--rail), 0 0 0 4px
 .find-cols { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; max-width: 1180px; width: 100%; margin: 0 auto; align-items: start; }
 .find-list { overflow: visible; }
 .find-list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 13px 16px 8px; }
+.find-person { padding: 0 10px 6px; }
+.find-person .result.person { margin-bottom: 0; }
+.find-person-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 6px 2px; font-size: 12px; }
+.find-person-others { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.find-person-others .chip { font-size: 10.5px; padding: 3px 9px; }
 .find-list-tools { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
 .find-sort { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 6px 0 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; }
 .find-sort select { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 500; outline: 0; cursor: pointer; }
